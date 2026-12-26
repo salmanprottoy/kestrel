@@ -1,4 +1,4 @@
-.PHONY: up down migrate seed benchmark-pgvector run-api run-mcp verify-m2-trace verify-m4-console ablation eval-gate ragas-sweep redteam backend-test backend-lint frontend-check
+.PHONY: up down migrate seed benchmark-pgvector run-api run-mcp verify-m2-trace verify-m4-console ablation eval-gate ragas-sweep redteam docker-build helm-lint terraform-validate kind-verify backend-test backend-lint frontend-check
 
 up:
 	docker compose -f infra/docker-compose.yml up -d
@@ -38,6 +38,29 @@ ragas-sweep:
 
 redteam:
 	cd backend && uv run pytest tests/evals/test_prompt_injection_redteam.py -v
+
+docker-build:
+	docker build -t kestrel-backend:local backend/
+	docker build -t kestrel-ui:local frontend/
+
+helm-lint:
+	helm lint infra/helm/kestrel
+	helm lint infra/helm/kestrel -f infra/helm/kestrel/values-kind.yaml
+	helm template kestrel infra/helm/kestrel -f infra/helm/kestrel/values-kind.yaml >/dev/null
+
+terraform-validate:
+	terraform fmt -check -recursive infra/terraform
+	cd infra/terraform/environments/dev && terraform init -backend=false -input=false >/dev/null && terraform validate && rm -rf .terraform .terraform.lock.hcl
+	cd infra/terraform/environments/prod && terraform init -backend=false -input=false >/dev/null && terraform validate && rm -rf .terraform .terraform.lock.hcl
+
+kind-verify: docker-build
+	@set -euo pipefail; \
+	trap 'kind delete cluster --name kestrel-verify >/dev/null 2>&1 || true' EXIT; \
+	kind create cluster --name kestrel-verify; \
+	kind load docker-image kestrel-backend:local kestrel-ui:local --name kestrel-verify; \
+	helm install kestrel ./infra/helm/kestrel -f ./infra/helm/kestrel/values-kind.yaml --namespace kestrel --create-namespace --wait --timeout 240s; \
+	helm upgrade kestrel ./infra/helm/kestrel -f ./infra/helm/kestrel/values-kind.yaml --namespace kestrel --set api.env.LOG_LEVEL=INFO --wait --timeout 180s; \
+	kubectl -n kestrel get pods,svc,hpa,pdb -o wide
 
 backend-test:
 	cd backend && uv run pytest -v
