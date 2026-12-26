@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
+from uuid import UUID
 
 import asyncpg
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from prometheus_client import CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field
@@ -19,11 +21,13 @@ from kestrel import __version__
 from kestrel.adapters.chunker import StructuralChunker
 from kestrel.adapters.llm_provider import build_llm_adapter
 from kestrel.adapters.postgres_hybrid import PostgresHybridAdapter
+from kestrel.adapters.reranker import build_reranker
 from kestrel.adapters.telemetry import configure_telemetry
+from kestrel.application.agent_workflow import AgentWorkflow
 from kestrel.application.hybrid_query_service import HybridQueryService, SearchResult
 from kestrel.application.ingest_service import IngestResult, IngestService
 from kestrel.config import Settings
-from kestrel.domain.models import DocType
+from kestrel.domain.models import Chunk, DocType
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +51,14 @@ class SearchRequest(BaseModel):
     alpha: float | None = Field(default=None, ge=0.0, le=1.0)
     ef_search: int | None = Field(default=None, ge=1, le=1000)
     metadata_filter: dict[str, Any] | None = None
+
+
+class QueryRequest(BaseModel):
+    """HTTP payload for grounded agent query execution (JSON or SSE)."""
+
+    question: str = Field(min_length=1)
+    metadata_filter: dict[str, Any] | None = None
+    stream: bool = False
 
 
 async def _init_db_pool(settings: Settings) -> Any:
@@ -81,11 +93,40 @@ async def _get_db_pool(request: Request, settings: Settings) -> Any:
     return pool
 
 
+def _build_agent_workflow(request: Request, cfg: Settings, pool: Any) -> AgentWorkflow:
+    """Wire AgentWorkflow against app state adapters and configured thresholds."""
+    vector_store = PostgresHybridAdapter(pool, embedding_dim=cfg.embedding_dim)
+    tracer_provider = request.app.state.tracer_provider
+    metrics = request.app.state.metrics
+    query_service = HybridQueryService(
+        llm=request.app.state.llm,
+        vector_store=vector_store,
+        metrics=metrics,
+        tracer=tracer_provider.get_tracer("kestrel.application.hybrid_query"),
+        default_ef_search=cfg.ef_search_default,
+        default_alpha=cfg.rrf_alpha_default,
+    )
+    return AgentWorkflow(
+        query_service=query_service,
+        llm=request.app.state.llm,
+        reranker=request.app.state.reranker,
+        enable_reranker=cfg.enable_reranker,
+        metrics=metrics,
+        tracer=tracer_provider.get_tracer("kestrel.application.agent_workflow"),
+        max_attempts=cfg.agent_max_attempts,
+        min_candidates=cfg.agent_min_candidates,
+        min_mean_rrf=cfg.agent_min_mean_rrf,
+        rerank_top_k=cfg.agent_rerank_top_k,
+        rerank_score_threshold=cfg.agent_rerank_score_threshold,
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build and configure the FastAPI application instance."""
     cfg = settings or Settings()
     tracer_provider, metrics = configure_telemetry(cfg)
     llm = build_llm_adapter(cfg)
+    reranker = build_reranker(cfg)
     chunker = StructuralChunker()
 
     @asynccontextmanager
@@ -110,6 +151,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.tracer_provider = tracer_provider
     app.state.metrics = metrics
     app.state.llm = llm
+    app.state.reranker = reranker
     app.state.chunker = chunker
     app.state.db_pool = None
 
@@ -228,6 +270,69 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except (asyncpg.PostgresError, OSError) as exc:
             logger.warning("Search database failure: %s", type(exc).__name__)
+            raise HTTPException(
+                status_code=503,
+                detail={"status": "unavailable", "reason": "database_error"},
+            ) from exc
+
+    @app.post("/v1/query", response_model=None, tags=["agent"])
+    async def query_grounded_agent(payload: QueryRequest, request: Request) -> Response:
+        """Run corrective LangGraph RAG agent returning JSON or SSE event stream."""
+        if not payload.question.strip():
+            raise HTTPException(status_code=422, detail="Question must not be empty.")
+
+        pool = await _get_db_pool(request, cfg)
+        workflow = _build_agent_workflow(request, cfg, pool)
+
+        if payload.stream:
+
+            async def event_stream() -> AsyncIterator[str]:
+                try:
+                    async for event_name, data in workflow.stream_events(
+                        payload.question,
+                        metadata_filter=payload.metadata_filter,
+                        transport="sse",
+                    ):
+                        yield f"event: {event_name}\ndata: {json.dumps(data)}\n\n"
+                except (asyncpg.PostgresError, OSError) as exc:
+                    logger.warning("Query stream database failure: %s", type(exc).__name__)
+                    error_payload = json.dumps({"reason": "database_error"})
+                    yield f"event: error\ndata: {error_payload}\n\n"
+
+            return StreamingResponse(
+                event_stream(),
+                media_type="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "Connection": "keep-alive",
+                },
+            )
+
+        try:
+            result = await workflow.run(
+                payload.question,
+                metadata_filter=payload.metadata_filter,
+                transport="http",
+            )
+            return JSONResponse(status_code=200, content=result.model_dump(mode="json"))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except (asyncpg.PostgresError, OSError) as exc:
+            logger.warning("Query database failure: %s", type(exc).__name__)
+            raise HTTPException(
+                status_code=503,
+                detail={"status": "unavailable", "reason": "database_error"},
+            ) from exc
+
+    @app.get("/v1/documents/{document_id}/chunks", response_model=list[Chunk], tags=["documents"])
+    async def list_document_chunks(document_id: UUID, request: Request) -> list[Chunk]:
+        """Return all persisted chunks for a document ordered by chunk_index."""
+        pool = await _get_db_pool(request, cfg)
+        vector_store = PostgresHybridAdapter(pool, embedding_dim=cfg.embedding_dim)
+        try:
+            return await vector_store.get_document_chunks(document_id)
+        except (asyncpg.PostgresError, OSError) as exc:
+            logger.warning("Document chunks database failure: %s", type(exc).__name__)
             raise HTTPException(
                 status_code=503,
                 detail={"status": "unavailable", "reason": "database_error"},
