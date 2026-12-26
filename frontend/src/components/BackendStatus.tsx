@@ -76,13 +76,20 @@ export function BackendStatus({ showUrl = false }: { showUrl?: boolean }) {
   if (state.kind === "ready") {
     return (
       <span
-        className="inline-flex items-center gap-2 rounded-full border border-[#d6e4d4] bg-[var(--pastel-green-bg)] px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.03em] text-[var(--pastel-green-ink)]"
+        role="status"
+        aria-live="polite"
+        className="inline-flex items-center gap-2 rounded-full border border-[var(--pastel-green-border)] bg-[var(--pastel-green-bg)] px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.02em] text-[var(--pastel-green-ink)]"
         title={`Backend ready at ${API_URL}/readyz`}
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--pastel-green-ink)]" />
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--pastel-green-ink)]"
+        />
         <span>
           Ready
-          {state.pgvectorVersion ? ` · pgvector ${state.pgvectorVersion}` : ""}
+          {state.pgvectorVersion ? (
+            <span className="hidden sm:inline"> · pgvector {state.pgvectorVersion}</span>
+          ) : null}
         </span>
         {showUrl ? (
           <span className="hidden opacity-75 sm:inline">({API_URL})</span>
@@ -94,10 +101,15 @@ export function BackendStatus({ showUrl = false }: { showUrl?: boolean }) {
   if (state.kind === "checking") {
     return (
       <span
-        className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.03em] text-[var(--ink-muted)]"
+        role="status"
+        aria-live="polite"
+        className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.02em] text-[var(--ink-muted)]"
         title={`Checking ${API_URL}/readyz`}
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink-subtle)]" />
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--ink-subtle)]"
+        />
         <span>Checking</span>
       </span>
     );
@@ -105,10 +117,15 @@ export function BackendStatus({ showUrl = false }: { showUrl?: boolean }) {
 
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border border-[#f2d0d2] bg-[var(--pastel-red-bg)] px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.03em] text-[var(--pastel-red-ink)]"
+      role="status"
+      aria-live="polite"
+      className="inline-flex items-center gap-2 rounded-full border border-[var(--pastel-red-border)] bg-[var(--pastel-red-bg)] px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.02em] text-[var(--pastel-red-ink)]"
       title={`Backend unreachable at ${API_URL}/readyz`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-[var(--pastel-red-ink)]" />
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 rounded-full bg-[var(--pastel-red-ink)]"
+      />
       <span>Offline{state.detail ? ` · ${state.detail}` : ""}</span>
       {showUrl ? (
         <span className="hidden opacity-75 sm:inline">({API_URL})</span>

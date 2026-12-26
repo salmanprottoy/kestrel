@@ -16,11 +16,12 @@ export function NavBar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5 sm:px-6">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-[var(--ink-strong)]"
+            className="inline-flex shrink-0 items-center gap-2 text-[var(--ink-strong)]"
+            aria-label="Kestrel home"
           >
             <svg
               width="18"
@@ -50,12 +51,9 @@ export function NavBar() {
             <span className="text-[15px] font-semibold tracking-[-0.02em]">
               Kestrel
             </span>
-            <span className="rounded-sm border border-[var(--border)] bg-[var(--canvas)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.04em] text-[var(--ink-muted)]">
-              M0
-            </span>
           </Link>
 
-          <nav aria-label="Primary" className="flex items-center gap-1">
+          <nav aria-label="Primary" className="flex items-center gap-0.5 sm:gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive =
                 item.href === "/"
@@ -66,20 +64,27 @@ export function NavBar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
                     isActive
                       ? "bg-[var(--canvas)] font-medium text-[var(--ink-strong)]"
                       : "text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink-strong)]"
                   }`}
                 >
                   {item.label}
+                  {isActive ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-2.5 -bottom-[11px] left-2.5 h-[2px] bg-[var(--ink-strong)]"
+                    />
+                  ) : null}
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
           <div className="hidden items-center gap-3 text-[12px] text-[var(--ink-muted)] md:flex">
             <a
               href={DEV_LINKS.jaeger}
