@@ -1,0 +1,54 @@
+name: Bug Report
+description: Report a defect, regression, or unexpected behavior in Kestrel.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security vulnerabilities or PII telemetry leaks, please use GitHub Security Advisories instead of a public issue.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - backend / API
+        - backend / MCP server
+        - backend / retrieval or Alembic schema
+        - backend / evals
+        - frontend / console
+        - infra / Docker Compose, Helm, or Terraform
+        - docs / governance
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior and the expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start local stack with `make up`
+        2. Run ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, trace ID, or query plan
+      description: Paste relevant error output, OTel trace_id, or EXPLAIN ANALYZE output. Redact secrets and raw prompts.
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "e.g., macOS 15 arm64, Python 3.12, Node 20, Postgres 17 + pgvector 0.8"
+    validations:
+      required: false
