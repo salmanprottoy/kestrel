@@ -2,7 +2,7 @@
 
 Apache-2.0 open-source, self-hostable **eval-first agentic RAG and Model Context Protocol (MCP) platform** built on PostgreSQL 17 (`pgvector`), Python 3.12, OpenTelemetry GenAI, and Next.js 15.
 
-> **Status:** Milestone M1 complete (structural chunker, swappable LLM/embedding adapter with retries and circuit breaker, asyncpg `halfvec` hybrid RRF adapter, `/v1/ingest` and `/v1/search` endpoints, idempotent 120-doc seed script, and archived `pgvector` benchmark evidence). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for measured M1 metrics.
+> **Status:** Milestone M2 complete (LangGraph corrective RAG workflow with bounded retries and abstention, conditional cross-encoder reranker adapter, grounded citation/prompt-injection guardrails, `/v1/query` JSON/SSE and `/v1/documents/{id}/chunks` HTTP endpoints, FastMCP Streamable HTTP `:8001/mcp` tools, and verified non-PII distributed traces in Jaeger). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for M1 metrics and [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) for M2 trace proof.
 
 ## Architecture Summary
 
@@ -11,9 +11,9 @@ Kestrel avoids splitting document metadata and vectors across separate databases
 The backend follows **Hexagonal Architecture (Ports & Adapters)**:
 
 - `domain/` — pure Python/Pydantic models and port protocols (zero framework or database imports).
-- `application/` — ingestion and hybrid retrieval use cases (`IngestService`, `HybridQueryService`); corrective RAG loop planned in M2.
-- `adapters/` — OpenTelemetry/Prometheus telemetry, structural chunker, swappable LLM/embedding provider, and PostgreSQL hybrid RRF adapter; optional reranker in M2/M3.
-- `entrypoints/` — FastAPI HTTP adapter (`api_main.py`) and FastMCP Streamable HTTP adapter (`mcp_main.py`).
+- `application/` — ingestion, hybrid retrieval, and corrective RAG use cases (`IngestService`, `HybridQueryService`, `AgentWorkflow`, grounded citation/prompt guardrails).
+- `adapters/` — OpenTelemetry/Prometheus telemetry, structural chunker, swappable LLM/embedding provider, optional cross-encoder reranker (`ENABLE_RERANKER=false` by default), and PostgreSQL hybrid RRF adapter with non-PII spans.
+- `entrypoints/` — FastAPI HTTP adapter (`api_main.py`, `:8000`) and FastMCP Streamable HTTP adapter (`mcp_main.py`, `:8001/mcp`).
 
 See [`plan.md`](./plan.md) for ADRs 001–004, SQL contracts, SLO targets, and the M0–M5 roadmap, and [`CONTEXT.md`](./CONTEXT.md) for domain terminology.
 
@@ -78,6 +78,9 @@ npm run dev
 ```bash
 make seed               # idempotently seed 120 technical Markdown docs (600 chunks)
 make benchmark-pgvector # verify HNSW/GIN query plans, latency, and halfvec storage
+make run-api            # start FastAPI HTTP server on :8000
+make run-mcp            # start FastMCP Streamable HTTP server on :8001/mcp
+make verify-m2-trace    # verify unified Jaeger traces and zero-PII canary audit
 make backend-lint       # ruff check . && mypy src
 make backend-test       # pytest -v (unit + pgvector integration tests)
 make frontend-check     # eslint, tsc --noEmit, next build
@@ -90,7 +93,8 @@ make down               # stop Docker Compose stack
 | Service | URL | Notes |
 | --- | --- | --- |
 | Console UI (Next.js 15) | `http://localhost:3000` | Playground, Evals, and Traces views |
-| Backend API (FastAPI) | `http://localhost:8000` | `/healthz`, `/readyz`, `/metrics`, `/v1/ingest`, `/v1/search` |
+| Backend API (FastAPI) | `http://localhost:8000` | `/healthz`, `/readyz`, `/metrics`, `/v1/ingest`, `/v1/search`, `/v1/query` (JSON & SSE), `/v1/documents/{id}/chunks` |
+| MCP Server (FastMCP) | `http://localhost:8001/mcp` | Streamable HTTP tools: `kestrel_status`, `search_knowledge_base`, `inspect_document_chunks`, `ask_grounded_agent` |
 | Jaeger UI | `http://localhost:16686` | Distributed traces |
 | Prometheus | `http://localhost:9090` | Scraped metrics |
 | Grafana | `http://localhost:3001` | Local dashboards (`admin` / `admin`) |
@@ -105,13 +109,21 @@ Archived in [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/p
 - **Default-planner scale-crossover proof (10,200 rows, no `enable_seqscan` override):** PostgreSQL naturally selects `idx_bench_scale_embedding_hnsw` and `idx_bench_scale_fts_gin` with zero `Seq Scan` nodes (`0.652 ms` execution).
 - **Storage (`vector(1536)` vs `halfvec(1536)`, 600 rows):** `table_incl_toast` (`pg_table_size`) saved `48.87%` (`4960.0 KiB` -> `2536.0 KiB`), `hnsw_index` (`pg_relation_size`) saved `49.92%` (`4808.0 KiB` -> `2408.0 KiB`), and `total_relation` (`pg_total_relation_size`) saved `49.22%` (`9800.0 KiB` -> `4976.0 KiB`); heap-only `pg_relation_size` is unchanged (`40.0 KiB`, `0.0%`) because vectors are TOASTed.
 
+## Measured Trace & PII Audit Proof (M2)
+
+Archived in [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false`, `FASTMCP_TELEMETRY_MODE=native`):
+
+- **FastMCP unified trace (`debb6fd32d30e75bb1b3f76446ec24b8`):** `tools/call ask_grounded_agent` (`gen_ai.operation.name=execute_tool`, `gen_ai.tool.name=ask_grounded_agent`) propagated context into `kestrel.agent.run`, `kestrel.agent.retrieve`, `kestrel.agent.reformulate`, `kestrel.agent.generate`, `kestrel.hybrid_search`, and `kestrel.postgres.hybrid_search` under the same `traceID` (`grounded=true`, `5` citations, `2` attempts).
+- **FastAPI unified trace (`b83a34958509117d4b8debbf6ce0df8b`):** `POST /v1/query` propagated context into `kestrel.agent.run`, `kestrel.agent.retrieve`, `kestrel.agent.reformulate`, `kestrel.agent.generate`, `kestrel.hybrid_search`, and `kestrel.postgres.hybrid_search` under the same `traceID`. SSE streaming (`step`, `answer`, `done`) and unanswerable abstention (`below_confidence_floor`) also verified.
+- **PII leak audit:** `22` Jaeger traces scanned across all span tags, log fields, and process tags for 3 query canaries (`CANARY_MCP_SEARCH_6104`, `CANARY_PII_7291`, `CANARY_API_8342`) and 3 cited chunk-excerpt prefixes; `pii_leak_count=0`.
+
 ## Milestone Status
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M0 | Repo governance, Docker Compose + observability, Python 3.12 skeleton + `0001_initial_schema`, Next.js 15 shell | Complete |
 | M1 | Async ingestion, chunker, embeddings, hybrid RRF SQL query, verified query plans & storage metrics | Complete |
-| M2 | LangGraph corrective RAG loop, FastMCP tools, end-to-end OTel GenAI spans | Planned |
+| M2 | LangGraph corrective RAG loop, FastMCP tools, end-to-end OTel GenAI spans | Complete |
 | M3 | Golden dataset, ablations (`rrf` vs `rrf_rerank`), 4-layer GitHub Actions CI gate | Planned |
 | M4 | Live Playground, citation chips, Eval Diff viewer, Playwright smoke check | Planned |
 | M5 | Helm chart (`kind` parity) and Terraform module validation | Planned |

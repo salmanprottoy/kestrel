@@ -1,0 +1,74 @@
+{
+  "verified_at_utc": "2026-12-26T21:18:56.685354+00:00",
+  "jaeger_base_url": "http://localhost:16686",
+  "otlp_endpoint": "http://localhost:4317",
+  "otel_capture_message_content": false,
+  "fastmcp_telemetry_mode": "native",
+  "mcp_verification": {
+    "status_milestone": "M2",
+    "search_candidate_count": 5,
+    "agent_grounded": true,
+    "agent_citation_count": 5,
+    "agent_attempts": 2,
+    "agent_trace_id_returned": "debb6fd32d30e75bb1b3f76446ec24b8",
+    "inspect_chunk_count": 5,
+    "jaeger_trace_id": "debb6fd32d30e75bb1b3f76446ec24b8",
+    "span_names": [
+      "kestrel.agent.generate",
+      "kestrel.agent.reformulate",
+      "kestrel.agent.retrieve",
+      "kestrel.agent.run",
+      "kestrel.hybrid_search",
+      "kestrel.postgres.hybrid_search",
+      "tools/call ask_grounded_agent"
+    ],
+    "genai_attributes": {
+      "fastmcp.component.key": "tool:ask_grounded_agent@",
+      "fastmcp.component.type": "tool",
+      "fastmcp.provider.type": "LocalProvider",
+      "fastmcp.server.name": "kestrel",
+      "fastmcp.span.seam": true,
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.tool.name": "ask_grounded_agent",
+      "mcp.method.name": "tools/call",
+      "mcp.protocol.version": "2026-07-28",
+      "mcp.session.id": "02f3cd19-6514-460f-8f3b-587165179e73"
+    }
+  },
+  "api_verification": {
+    "json_grounded": true,
+    "json_citation_count": 5,
+    "json_attempts": 2,
+    "json_trace_id_returned": "b83a34958509117d4b8debbf6ce0df8b",
+    "sse_verified": true,
+    "sse_event_types": [
+      "answer",
+      "done",
+      "step"
+    ],
+    "abstention_verified": true,
+    "abstention_reason": "below_confidence_floor",
+    "jaeger_trace_id": "b83a34958509117d4b8debbf6ce0df8b",
+    "span_names": [
+      "POST /v1/query",
+      "POST /v1/query http receive",
+      "POST /v1/query http send",
+      "kestrel.agent.generate",
+      "kestrel.agent.reformulate",
+      "kestrel.agent.retrieve",
+      "kestrel.agent.run",
+      "kestrel.hybrid_search",
+      "kestrel.postgres.hybrid_search"
+    ]
+  },
+  "pii_audit": {
+    "traces_inspected": 22,
+    "canary_checks": [
+      "CANARY_MCP_SEARCH_6104",
+      "CANARY_PII_7291",
+      "CANARY_API_8342"
+    ],
+    "excerpt_prefix_checks_count": 3,
+    "pii_leak_count": 0
+  }
+}
