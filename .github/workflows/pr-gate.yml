@@ -158,16 +158,47 @@ jobs:
         if: steps.detect.outputs.has_helm == 'true'
         uses: azure/setup-helm@v4
 
+      - name: Cache kubeconform Kubernetes schemas
+        if: steps.detect.outputs.has_helm == 'true'
+        uses: actions/cache@v4
+        with:
+          path: /tmp/kubeconform-schemas
+          key: kubeconform-schemas-k8s-1.31.0-v0.6.7
+
       - name: Lint Helm chart and validate rendered manifests with kubeconform
         if: steps.detect.outputs.has_helm == 'true'
         run: |
           set -euo pipefail
           helm lint infra/helm/kestrel
           helm lint infra/helm/kestrel -f infra/helm/kestrel/values-kind.yaml
-          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+          curl -fsSL --retry 3 --retry-delay 3 --retry-all-errors \
+            https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
             | tar -xz -C /usr/local/bin kubeconform
-          helm template kestrel infra/helm/kestrel -f infra/helm/kestrel/values-kind.yaml \
-            | kubeconform -strict -ignore-missing-schemas -summary
+          mkdir -p /tmp/kubeconform-schemas
+          default_rendered="$(mktemp)"
+          kind_rendered="$(mktemp)"
+          trap 'rm -f "$default_rendered" "$kind_rendered"' EXIT
+          helm template kestrel infra/helm/kestrel > "$default_rendered"
+          helm template kestrel infra/helm/kestrel -f infra/helm/kestrel/values-kind.yaml > "$kind_rendered"
+          for profile in "default:$default_rendered" "kind:$kind_rendered"; do
+            name="${profile%%:*}"
+            manifest="${profile#*:}"
+            ok=0
+            for attempt in 1 2 3; do
+              echo "kubeconform validating ${name} manifests (attempt ${attempt}/3)"
+              if kubeconform -kubernetes-version 1.31.0 -cache /tmp/kubeconform-schemas -n 2 -strict -ignore-missing-schemas -summary "$manifest"; then
+                ok=1
+                break
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                sleep $((attempt * 5))
+              fi
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "kubeconform validation failed for ${name} manifests after 3 attempts" >&2
+              exit 1
+            fi
+          done
 
       - name: Build container images
         if: steps.detect.outputs.has_dockerfiles == 'true'
