@@ -130,6 +130,14 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000"],
         validation_alias=AliasChoices("CORS_ORIGINS", "cors_origins"),
     )
+    jaeger_query_url: str = Field(
+        default="http://localhost:16686",
+        validation_alias=AliasChoices("JAEGER_QUERY_URL", "jaeger_query_url"),
+    )
+    artifacts_dir: str = Field(
+        default="",
+        validation_alias=AliasChoices("ARTIFACTS_DIR", "artifacts_dir"),
+    )
 
     @property
     def asyncpg_dsn(self) -> str:
