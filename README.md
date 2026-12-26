@@ -2,7 +2,7 @@
 
 Apache-2.0 open-source, self-hostable **eval-first agentic RAG and Model Context Protocol (MCP) platform** built on PostgreSQL 17 (`pgvector`), Python 3.12, OpenTelemetry GenAI, and Next.js 15.
 
-> **Status:** Milestone M2 complete (LangGraph corrective RAG workflow with bounded retries and abstention, conditional cross-encoder reranker adapter, grounded citation/prompt-injection guardrails, `/v1/query` JSON/SSE and `/v1/documents/{id}/chunks` HTTP endpoints, FastMCP Streamable HTTP `:8001/mcp` tools, and verified non-PII distributed traces in Jaeger). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for M1 metrics and [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) for M2 trace proof.
+> **Status:** Milestone M3 complete (54-case golden dataset, deterministic evaluation scorer, 5-profile ADR-003 ablation runner, Layer 2 PR evaluation gate with degradation regression test, Layer 3 RAGAS sweep + Promptfoo/offline prompt-injection red-team suite, and 4-layer GitHub Actions CI workflows). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for M1 metrics, [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) for M2 trace proof, [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablation.json) for M3 ablation results, and [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json) for the M3 54-case sweep.
 
 ## Architecture Summary
 
@@ -81,6 +81,10 @@ make benchmark-pgvector # verify HNSW/GIN query plans, latency, and halfvec stor
 make run-api            # start FastAPI HTTP server on :8000
 make run-mcp            # start FastMCP Streamable HTTP server on :8001/mcp
 make verify-m2-trace    # verify unified Jaeger traces and zero-PII canary audit
+make ablation           # run 5-profile ADR-003 ablation -> artifacts/benchmarks/ablation.json
+make eval-gate          # run 25-case Layer 2 PR gate + degradation regression test
+make ragas-sweep        # run 54-case Layer 3 sweep -> artifacts/benchmarks/ragas_sweep.json
+make redteam            # run offline/live prompt-injection, ACL, and PII red-team tests
 make backend-lint       # ruff check . && mypy src
 make backend-test       # pytest -v (unit + pgvector integration tests)
 make frontend-check     # eslint, tsc --noEmit, next build
@@ -117,6 +121,22 @@ Archived in [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/
 - **FastAPI unified trace (`b83a34958509117d4b8debbf6ce0df8b`):** `POST /v1/query` propagated context into `kestrel.agent.run`, `kestrel.agent.retrieve`, `kestrel.agent.reformulate`, `kestrel.agent.generate`, `kestrel.hybrid_search`, and `kestrel.postgres.hybrid_search` under the same `traceID`. SSE streaming (`step`, `answer`, `done`) and unanswerable abstention (`below_confidence_floor`) also verified.
 - **PII leak audit:** `22` Jaeger traces scanned across all span tags, log fields, and process tags for 3 query canaries (`CANARY_MCP_SEARCH_6104`, `CANARY_PII_7291`, `CANARY_API_8342`) and 3 cited chunk-excerpt prefixes; `pii_leak_count=0`.
 
+## Measured Ablation & Evaluation Results (M3)
+
+Archived in [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablation.json) (`54` golden cases, `44` answerable / `10` unanswerable, `120` docs / `600` chunks, PostgreSQL `17.12`, `DeterministicEmbeddingAdapter`, `judge_mode="deterministic"`):
+
+| Profile | `alpha` | `ef_search` | Reranker | Faithfulness | Context Precision | Context Recall | Abstention Acc. | p50 (ms) | p95 (ms) | Gate |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `dense_only` | `1.0` | `100` | `false` | `0.7395` | `0.9921` | `0.9886` | `0.0000` | `2.513` | `3.153` | FAIL |
+| `hybrid_rrf_default` | `0.5` | `100` | `false` | `0.8833` | `0.9952` | `0.9886` | `1.0000` | `2.235` | `2.831` | PASS |
+| `hybrid_rrf_ef40` | `0.5` | `40` | `false` | `0.8833` | `0.9952` | `0.9886` | `1.0000` | `2.185` | `3.071` | PASS |
+| `hybrid_rrf_alpha70` | `0.7` | `100` | `false` | `0.7414` | `0.9952` | `0.9886` | `0.0000` | `2.313` | `3.174` | FAIL |
+| `hybrid_rrf_rerank` (`lexical_cross_scorer`) | `0.5` | `100` | `true` | `0.7525` | `0.9921` | `1.0000` | `0.0000` | `3.108` | `3.927` | FAIL |
+
+- **ADR-003 Verdict (`ENABLE_RERANKER` remains `false`):** Baseline `hybrid_rrf_default` `context_precision` is `0.9952` (threshold `< 0.75`); `hybrid_rrf_rerank` using deterministic `lexical_cross_scorer` (not a neural cross-encoder) measured `0.9921` (`-0.31%`, required `> +10.0%`) at `3.927 ms` p95 (limit `< 200 ms`).
+- **54-case Layer 3 sweep** archived in [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json): `faithfulness=0.8833`, `context_precision=0.9952`, `context_recall=0.9886`, `abstention_accuracy=1.0000`, `retrieval_p50_ms=2.395`, `retrieval_p95_ms=3.219`, `passed=true` (`false_abstentions`: `sh-05`, `sh-13`).
+- **Security & CI gates:** `backend/tests/evals/promptfooconfig.yaml` covers indirect prompt injection, delimiter breakouts (`</retrieved_context>`, `</CHUNK >`), system-prompt extraction, ACL bypass, and hallucinated citations; `backend/tests/evals/test_prompt_injection_redteam.py` verifies escaping, citation allowlisting, `OpenAICompatibleLLMAdapter` framing, live `acl_tenant` pre-filtering, and OTel canary suppression.
+
 ## Milestone Status
 
 | Milestone | Scope | Status |
@@ -124,7 +144,7 @@ Archived in [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/
 | M0 | Repo governance, Docker Compose + observability, Python 3.12 skeleton + `0001_initial_schema`, Next.js 15 shell | Complete |
 | M1 | Async ingestion, chunker, embeddings, hybrid RRF SQL query, verified query plans & storage metrics | Complete |
 | M2 | LangGraph corrective RAG loop, FastMCP tools, end-to-end OTel GenAI spans | Complete |
-| M3 | Golden dataset, ablations (`rrf` vs `rrf_rerank`), 4-layer GitHub Actions CI gate | Planned |
+| M3 | Golden dataset, ablations (`rrf` vs `rrf_rerank`), 4-layer GitHub Actions CI gate | Complete |
 | M4 | Live Playground, citation chips, Eval Diff viewer, Playwright smoke check | Planned |
 | M5 | Helm chart (`kind` parity) and Terraform module validation | Planned |
 
