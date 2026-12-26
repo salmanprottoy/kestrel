@@ -13,12 +13,16 @@
 
   --pastel-green-bg: #edf3ec;
   --pastel-green-ink: #346538;
+  --pastel-green-border: #d6e4d4;
   --pastel-red-bg: #fdebeb;
   --pastel-red-ink: #9f2f2d;
+  --pastel-red-border: #f2d0d2;
   --pastel-blue-bg: #e1f3fe;
   --pastel-blue-ink: #1f6c9f;
+  --pastel-blue-border: #c9e3f5;
   --pastel-yellow-bg: #fbf3db;
   --pastel-yellow-ink: #956400;
+  --pastel-yellow-border: #ede0b4;
 }
 
 @theme inline {
@@ -34,12 +38,16 @@
 
   --color-pastel-green-bg: var(--pastel-green-bg);
   --color-pastel-green-ink: var(--pastel-green-ink);
+  --color-pastel-green-border: var(--pastel-green-border);
   --color-pastel-red-bg: var(--pastel-red-bg);
   --color-pastel-red-ink: var(--pastel-red-ink);
+  --color-pastel-red-border: var(--pastel-red-border);
   --color-pastel-blue-bg: var(--pastel-blue-bg);
   --color-pastel-blue-ink: var(--pastel-blue-ink);
+  --color-pastel-blue-border: var(--pastel-blue-border);
   --color-pastel-yellow-bg: var(--pastel-yellow-bg);
   --color-pastel-yellow-ink: var(--pastel-yellow-ink);
+  --color-pastel-yellow-border: var(--pastel-yellow-border);
 
   --font-sans: var(--font-geist-sans), "Helvetica Neue", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "SF Mono", ui-monospace, monospace;
@@ -57,4 +65,25 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
