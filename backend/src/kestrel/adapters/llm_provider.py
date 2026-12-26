@@ -47,6 +47,38 @@ _STOPWORDS = frozenset(
 )
 _SUPPORTED_OPENAI_PROVIDERS = frozenset({"openai_compatible", "ollama"})
 _CONTEXT_CLOSE_TAG = "</retrieved_context>"
+_REFORMULATION_FILLER = frozenset(
+    {
+        "how",
+        "what",
+        "why",
+        "when",
+        "where",
+        "who",
+        "which",
+        "does",
+        "do",
+        "did",
+        "can",
+        "could",
+        "would",
+        "should",
+        "explain",
+        "describe",
+        "tell",
+        "about",
+        "help",
+        "between",
+        "using",
+        "use",
+        "make",
+        "get",
+        "reduce",
+        "improve",
+        "work",
+        "works",
+    }
+)
 
 
 class CircuitBreakerOpenError(RuntimeError):
@@ -172,14 +204,14 @@ def _deterministic_embed(text: str, embedding_dim: int) -> list[float]:
 
 
 def _deterministic_reformulate(query: str, attempt: int) -> str:
-    """Create a deterministic alternative query string for retry attempts."""
+    """Distill concise technical keywords for retry attempts under AND-based tsquery."""
     tokens = _tokenize(query)
     if not tokens:
         return query.strip()
     deduped = list(dict.fromkeys(tokens))
-    if attempt <= 1:
-        return " ".join(deduped)
-    return f"{' '.join(deduped)} documentation overview"
+    keywords = [token for token in deduped if token not in _REFORMULATION_FILLER] or deduped
+    max_keywords = 3 if attempt <= 1 else 2
+    return " ".join(keywords[:max_keywords])
 
 
 def _build_citations(

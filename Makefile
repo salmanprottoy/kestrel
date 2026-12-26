@@ -1,4 +1,4 @@
-.PHONY: up down migrate seed benchmark-pgvector backend-test backend-lint frontend-check
+.PHONY: up down migrate seed benchmark-pgvector run-api run-mcp verify-m2-trace backend-test backend-lint frontend-check
 
 up:
 	docker compose -f infra/docker-compose.yml up -d
@@ -14,6 +14,15 @@ seed:
 
 benchmark-pgvector:
 	cd backend && uv run python ../scripts/benchmark_pgvector.py
+
+run-api:
+	cd backend && uv run uvicorn kestrel.entrypoints.api_main:app --reload --port 8000
+
+run-mcp:
+	cd backend && uv run python -m kestrel.entrypoints.mcp_main
+
+verify-m2-trace:
+	cd backend && uv run python ../scripts/verify_m2_trace.py
 
 backend-test:
 	cd backend && uv run pytest -v

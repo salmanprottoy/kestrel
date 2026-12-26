@@ -40,6 +40,41 @@ class Settings(BaseSettings):
         default=False,
         validation_alias=AliasChoices("ENABLE_RERANKER", "enable_reranker"),
     )
+    reranker_model: str = Field(
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
+        validation_alias=AliasChoices("RERANKER_MODEL", "reranker_model"),
+    )
+    agent_max_attempts: int = Field(
+        default=2,
+        ge=1,
+        validation_alias=AliasChoices("AGENT_MAX_ATTEMPTS", "agent_max_attempts"),
+    )
+    agent_min_candidates: int = Field(
+        default=2,
+        ge=1,
+        validation_alias=AliasChoices("AGENT_MIN_CANDIDATES", "agent_min_candidates"),
+    )
+    agent_min_mean_rrf: float = Field(
+        default=0.008,
+        ge=0.0,
+        validation_alias=AliasChoices("AGENT_MIN_MEAN_RRF", "agent_min_mean_rrf"),
+    )
+    agent_rerank_top_k: int = Field(
+        default=5,
+        ge=1,
+        validation_alias=AliasChoices("AGENT_RERANK_TOP_K", "agent_rerank_top_k"),
+    )
+    agent_rerank_score_threshold: float = Field(
+        default=-5.0,
+        validation_alias=AliasChoices(
+            "AGENT_RERANK_SCORE_THRESHOLD",
+            "agent_rerank_score_threshold",
+        ),
+    )
+    fastmcp_telemetry_mode: str = Field(
+        default="native",
+        validation_alias=AliasChoices("FASTMCP_TELEMETRY_MODE", "fastmcp_telemetry_mode"),
+    )
     llm_provider: str = Field(
         default="deterministic",
         validation_alias=AliasChoices("LLM_PROVIDER", "llm_provider"),

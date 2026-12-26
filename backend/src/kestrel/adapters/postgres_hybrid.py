@@ -9,8 +9,11 @@ from typing import Any
 from uuid import UUID
 
 import asyncpg
+from opentelemetry import trace
 
 from kestrel.domain.models import Chunk, DocType, Document, RetrievedCandidate
+
+_tracer = trace.get_tracer("kestrel.adapters.postgres_hybrid")
 
 DEFAULT_EMBEDDING_DIM = 1536
 DEFAULT_RRF_K = 60
@@ -423,11 +426,23 @@ class PostgresHybridAdapter:
             metadata_filter=metadata_filter,
         )
 
-        async with self._pool.acquire() as conn, conn.transaction():
-            await conn.execute(f"SET LOCAL hnsw.ef_search = {int(ef_search)}")
-            rows = await conn.fetch(sql, *params)
+        with _tracer.start_as_current_span("kestrel.postgres.hybrid_search") as span:
+            span.set_attribute("db.system", "postgresql")
+            span.set_attribute("db.operation.name", "SELECT")
+            span.set_attribute("kestrel.top_k", top_k)
+            span.set_attribute("kestrel.candidate_k", candidate_k)
+            span.set_attribute("kestrel.ef_search", ef_search)
+            span.set_attribute("kestrel.alpha", float(alpha))
+            span.set_attribute("kestrel.has_filter", bool(metadata_filter))
 
-        return [_row_to_candidate(row) for row in rows]
+            async with self._pool.acquire() as conn, conn.transaction():
+                await conn.execute(f"SET LOCAL hnsw.ef_search = {int(ef_search)}")
+                rows = await conn.fetch(sql, *params)
+
+            candidates = [_row_to_candidate(row) for row in rows]
+            span.set_attribute("kestrel.row_count", len(candidates))
+
+        return candidates
 
     async def explain_hybrid_search(
         self,

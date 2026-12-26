@@ -74,9 +74,26 @@ async def test_deterministic_embeddings_shape_determinism_norm_and_similarity() 
 
 async def test_deterministic_reformulate_and_grounded_answer() -> None:
     adapter = DeterministicEmbeddingAdapter()
+    rewritten_attempt1 = await adapter.reformulate_query("The hybrid RRF query?", attempt=1)
+    assert rewritten_attempt1 == "hybrid rrf query"
+
     rewritten = await adapter.reformulate_query("The pgvector halfvec index?", attempt=2)
-    assert "pgvector" in rewritten
-    assert "halfvec" in rewritten
+    assert rewritten == "pgvector halfvec"
+
+    verbose = await adapter.reformulate_query(
+        "How does pgvector halfvec reduce HNSW index memory?",
+        attempt=2,
+    )
+    assert verbose == "pgvector halfvec"
+
+    verbose_attempt1 = await adapter.reformulate_query(
+        "How does pgvector halfvec reduce HNSW index memory?",
+        attempt=1,
+    )
+    assert verbose_attempt1 == "pgvector halfvec hnsw"
+
+    filler_only = await adapter.reformulate_query("How does it work?", attempt=2)
+    assert filler_only == "how does"
 
     abstained = await adapter.generate_grounded_answer("unknown topic", [])
     assert abstained.grounded is False
