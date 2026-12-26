@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #f7f6f3;
+  --surface: #ffffff;
+  --surface-muted: #fbfbfa;
+  --border: #eaeaea;
+  --border-strong: #d8d6d0;
+  --ink: #2f3437;
+  --ink-strong: #1c1d1e;
+  --ink-muted: #6f6e6a;
+  --ink-subtle: #918f8a;
+
+  --pastel-green-bg: #edf3ec;
+  --pastel-green-ink: #346538;
+  --pastel-red-bg: #fdebeb;
+  --pastel-red-ink: #9f2f2d;
+  --pastel-blue-bg: #e1f3fe;
+  --pastel-blue-ink: #1f6c9f;
+  --pastel-yellow-bg: #fbf3db;
+  --pastel-yellow-ink: #956400;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+
+  --color-pastel-green-bg: var(--pastel-green-bg);
+  --color-pastel-green-ink: var(--pastel-green-ink);
+  --color-pastel-red-bg: var(--pastel-red-bg);
+  --color-pastel-red-ink: var(--pastel-red-ink);
+  --color-pastel-blue-bg: var(--pastel-blue-bg);
+  --color-pastel-blue-ink: var(--pastel-blue-ink);
+  --color-pastel-yellow-bg: var(--pastel-yellow-bg);
+  --color-pastel-yellow-ink: var(--pastel-yellow-ink);
+
+  --font-sans: var(--font-geist-sans), "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "SF Mono", ui-monospace, monospace;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
