@@ -40,6 +40,57 @@ class Settings(BaseSettings):
         default=False,
         validation_alias=AliasChoices("ENABLE_RERANKER", "enable_reranker"),
     )
+    llm_provider: str = Field(
+        default="deterministic",
+        validation_alias=AliasChoices("LLM_PROVIDER", "llm_provider"),
+    )
+    llm_base_url: str = Field(
+        default="http://localhost:11434/v1",
+        validation_alias=AliasChoices("LLM_BASE_URL", "llm_base_url"),
+    )
+    llm_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("LLM_API_KEY", "llm_api_key"),
+    )
+    embedding_model: str = Field(
+        default="nomic-embed-text",
+        validation_alias=AliasChoices("EMBEDDING_MODEL", "embedding_model"),
+    )
+    chat_model: str = Field(
+        default="qwen2.5:7b",
+        validation_alias=AliasChoices("CHAT_MODEL", "chat_model"),
+    )
+    embedding_dim: int = Field(
+        default=1536,
+        gt=0,
+        validation_alias=AliasChoices("EMBEDDING_DIM", "embedding_dim"),
+    )
+    llm_timeout_seconds: float = Field(
+        default=8.0,
+        gt=0.0,
+        validation_alias=AliasChoices("LLM_TIMEOUT_SECONDS", "llm_timeout_seconds"),
+    )
+    llm_max_retries: int = Field(
+        default=3,
+        ge=1,
+        validation_alias=AliasChoices("LLM_MAX_RETRIES", "llm_max_retries"),
+    )
+    ef_search_default: int = Field(
+        default=100,
+        ge=1,
+        validation_alias=AliasChoices("EF_SEARCH_DEFAULT", "ef_search_default"),
+    )
+    rrf_alpha_default: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices("RRF_ALPHA_DEFAULT", "rrf_alpha_default"),
+    )
+    ingest_batch_size: int = Field(
+        default=32,
+        ge=1,
+        validation_alias=AliasChoices("INGEST_BATCH_SIZE", "ingest_batch_size"),
+    )
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000"],
         validation_alias=AliasChoices("CORS_ORIGINS", "cors_origins"),
