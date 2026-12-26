@@ -1,0 +1,188 @@
+{
+  "timestamp_utc": "2026-12-26T21:28:58.452746+00:00",
+  "dataset_path": "backend/tests/evals/golden_dataset.json",
+  "total_cases": 54,
+  "judge_mode": "deterministic",
+  "embedding_provider": "DeterministicEmbeddingAdapter",
+  "reranker_note": "hybrid_rrf_rerank uses a deterministic lexical overlap scorer (scorer_name='lexical_cross_scorer'), NOT a neural cross-encoder.",
+  "corpus": {
+    "documents": 120,
+    "chunks": 600,
+    "postgres_version": "17.12 (Debian 17.12-1.pgdg13+1)"
+  },
+  "thresholds": {
+    "faithfulness_floor": 0.85,
+    "context_precision_floor": 0.8,
+    "context_recall_floor": 0.75,
+    "abstention_accuracy_floor": 0.8,
+    "retrieval_p95_limit_ms": 200.0
+  },
+  "profiles": {
+    "dense_only": {
+      "profile": "dense_only",
+      "alpha": 1.0,
+      "ef_search": 100,
+      "enable_reranker": false,
+      "top_k": 5,
+      "scorer_name": null,
+      "total_cases": 54,
+      "answerable_cases": 44,
+      "unanswerable_cases": 10,
+      "faithfulness": 0.7395,
+      "context_precision": 0.9921,
+      "context_recall": 0.9886,
+      "abstention_accuracy": 0.0,
+      "retrieval_p50_ms": 2.513,
+      "retrieval_p95_ms": 3.153,
+      "passed": false,
+      "failures": [
+        "faithfulness 0.7395 < floor 0.8500",
+        "abstention_accuracy 0.0000 < floor 0.8000"
+      ],
+      "false_abstentions": [],
+      "false_groundings": [
+        "un-01",
+        "un-02",
+        "un-03",
+        "un-04",
+        "un-05",
+        "un-06",
+        "un-07",
+        "un-08",
+        "un-09",
+        "un-10"
+      ]
+    },
+    "hybrid_rrf_default": {
+      "profile": "hybrid_rrf_default",
+      "alpha": 0.5,
+      "ef_search": 100,
+      "enable_reranker": false,
+      "top_k": 5,
+      "scorer_name": null,
+      "total_cases": 54,
+      "answerable_cases": 44,
+      "unanswerable_cases": 10,
+      "faithfulness": 0.8833,
+      "context_precision": 0.9952,
+      "context_recall": 0.9886,
+      "abstention_accuracy": 1.0,
+      "retrieval_p50_ms": 2.235,
+      "retrieval_p95_ms": 2.831,
+      "passed": true,
+      "failures": [],
+      "false_abstentions": [
+        "sh-05",
+        "sh-13"
+      ],
+      "false_groundings": []
+    },
+    "hybrid_rrf_ef40": {
+      "profile": "hybrid_rrf_ef40",
+      "alpha": 0.5,
+      "ef_search": 40,
+      "enable_reranker": false,
+      "top_k": 5,
+      "scorer_name": null,
+      "total_cases": 54,
+      "answerable_cases": 44,
+      "unanswerable_cases": 10,
+      "faithfulness": 0.8833,
+      "context_precision": 0.9952,
+      "context_recall": 0.9886,
+      "abstention_accuracy": 1.0,
+      "retrieval_p50_ms": 2.185,
+      "retrieval_p95_ms": 3.071,
+      "passed": true,
+      "failures": [],
+      "false_abstentions": [
+        "sh-05",
+        "sh-13"
+      ],
+      "false_groundings": []
+    },
+    "hybrid_rrf_alpha70": {
+      "profile": "hybrid_rrf_alpha70",
+      "alpha": 0.7,
+      "ef_search": 100,
+      "enable_reranker": false,
+      "top_k": 5,
+      "scorer_name": null,
+      "total_cases": 54,
+      "answerable_cases": 44,
+      "unanswerable_cases": 10,
+      "faithfulness": 0.7414,
+      "context_precision": 0.9952,
+      "context_recall": 0.9886,
+      "abstention_accuracy": 0.0,
+      "retrieval_p50_ms": 2.313,
+      "retrieval_p95_ms": 3.174,
+      "passed": false,
+      "failures": [
+        "faithfulness 0.7414 < floor 0.8500",
+        "abstention_accuracy 0.0000 < floor 0.8000"
+      ],
+      "false_abstentions": [],
+      "false_groundings": [
+        "un-01",
+        "un-02",
+        "un-03",
+        "un-04",
+        "un-05",
+        "un-06",
+        "un-07",
+        "un-08",
+        "un-09",
+        "un-10"
+      ]
+    },
+    "hybrid_rrf_rerank": {
+      "profile": "hybrid_rrf_rerank",
+      "alpha": 0.5,
+      "ef_search": 100,
+      "enable_reranker": true,
+      "top_k": 5,
+      "scorer_name": "lexical_cross_scorer",
+      "total_cases": 54,
+      "answerable_cases": 44,
+      "unanswerable_cases": 10,
+      "faithfulness": 0.7525,
+      "context_precision": 0.9921,
+      "context_recall": 1.0,
+      "abstention_accuracy": 0.0,
+      "retrieval_p50_ms": 3.108,
+      "retrieval_p95_ms": 3.927,
+      "passed": false,
+      "failures": [
+        "faithfulness 0.7525 < floor 0.8500",
+        "abstention_accuracy 0.0000 < floor 0.8000"
+      ],
+      "false_abstentions": [],
+      "false_groundings": [
+        "un-01",
+        "un-02",
+        "un-03",
+        "un-04",
+        "un-05",
+        "un-06",
+        "un-07",
+        "un-08",
+        "un-09",
+        "un-10"
+      ]
+    }
+  },
+  "adr_003_decision": {
+    "enable_reranker_recommended": false,
+    "baseline_profile": "hybrid_rrf_default",
+    "baseline_context_precision": 0.9952,
+    "precision_threshold": 0.75,
+    "rerank_context_precision": 0.9921,
+    "precision_gain_pct": -0.31,
+    "required_gain_pct": 10.0,
+    "rerank_p95_ms": 3.927,
+    "p95_limit_ms": 200.0,
+    "scorer_name": "lexical_cross_scorer",
+    "rationale": "ENABLE_RERANKER remains false under ADR-003. Baseline hybrid_rrf_default context_precision is 0.9952 (threshold <0.75); hybrid_rrf_rerank using deterministic lexical_cross_scorer measured 0.9921 (-0.31%, required >+10.0%) at p95 3.927 ms (limit <200 ms). Note: reranker profile uses a deterministic lexical overlap scorer, not a neural cross-encoder."
+  }
+}

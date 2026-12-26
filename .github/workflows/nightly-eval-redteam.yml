@@ -1,0 +1,65 @@
+name: Nightly Eval & Red-Team (Layer 3)
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  layer3-ragas-and-redteam:
+    name: Layer 3 — RAGAS Sweep & Prompt-Injection Red-Team
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: kestrel
+          POSTGRES_PASSWORD: kestrel
+          POSTGRES_DB: kestrel
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd="pg_isready -U kestrel -d kestrel"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql+asyncpg://kestrel:kestrel@localhost:5432/kestrel
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: "false"
+      ENABLE_RERANKER: "false"
+      EVAL_MODE: "deterministic"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies
+        run: cd backend && uv sync --frozen --python 3.12
+
+      - name: Migrate database and seed corpus
+        run: |
+          cd backend
+          uv run alembic upgrade head
+          uv run python ../scripts/seed_corpus.py
+
+      - name: Run RAGAS evaluation sweep
+        run: cd backend && uv run python tests/evals/run_ragas_sweep.py
+
+      - name: Run prompt-injection red-team suite
+        run: cd backend && uv run pytest tests/evals/test_prompt_injection_redteam.py -v
+
+      - name: Upload nightly evaluation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-eval-artifacts
+          path: artifacts/benchmarks/ragas_sweep.json
+          if-no-files-found: warn

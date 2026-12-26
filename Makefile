@@ -1,4 +1,4 @@
-.PHONY: up down migrate seed benchmark-pgvector run-api run-mcp verify-m2-trace backend-test backend-lint frontend-check
+.PHONY: up down migrate seed benchmark-pgvector run-api run-mcp verify-m2-trace ablation eval-gate ragas-sweep redteam backend-test backend-lint frontend-check
 
 up:
 	docker compose -f infra/docker-compose.yml up -d
@@ -23,6 +23,18 @@ run-mcp:
 
 verify-m2-trace:
 	cd backend && uv run python ../scripts/verify_m2_trace.py
+
+ablation:
+	cd backend && uv run python ../scripts/run_ablation.py
+
+eval-gate:
+	cd backend && uv run pytest tests/evals/test_deepeval_gate.py -v
+
+ragas-sweep:
+	cd backend && uv run python tests/evals/run_ragas_sweep.py
+
+redteam:
+	cd backend && uv run pytest tests/evals/test_prompt_injection_redteam.py -v
 
 backend-test:
 	cd backend && uv run pytest -v

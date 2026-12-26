@@ -1,0 +1,566 @@
+[
+  {
+    "id": "sh-01",
+    "question": "PostgreSQL MVCC snapshot isolation xmin xmax dead tuples",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://postgresql/mvcc-snapshots.md"],
+    "expected_keywords": ["mvcc", "xmin", "xmax"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-02",
+    "question": "PostgreSQL GIN index tsvector plainto_tsquery full-text search",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://postgresql/gin-full-text.md"],
+    "expected_keywords": ["gin", "tsvector", "full-text"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-03",
+    "question": "halfvec 16-bit embedding storage 1536 memory footprint",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://pgvector/halfvec-storage.md"],
+    "expected_keywords": ["halfvec", "1536", "memory footprint"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-04",
+    "question": "HNSW ef_construction halfvec_cosine_ops graph index tuning",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://pgvector/hnsw-graph-params.md"],
+    "expected_keywords": ["hnsw", "ef_construction", "halfvec_cosine_ops"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-05",
+    "question": "dynamic hnsw.ef_search SET LOCAL recall p95 latency",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://pgvector/ef-search-latency.md"],
+    "expected_keywords": ["ef_search", "recall", "p95"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-06",
+    "question": "weighted reciprocal rank fusion formula alpha rrf_score",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://retrieval/reciprocal-rank-fusion.md"],
+    "expected_keywords": ["rrf", "alpha", "rank-fusion"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-07",
+    "question": "structural markdown chunking heading hierarchy fenced code overlap",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://retrieval/structural-markdown-chunking.md"],
+    "expected_keywords": ["chunking", "markdown", "overlap"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-08",
+    "question": "citation invariants grounded responses chunk_id excerpt",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://rag_architecture/citation-invariants.md"],
+    "expected_keywords": ["citation", "grounded", "citations"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-09",
+    "question": "MCP Streamable HTTP transport FastMCP stateless ingress",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://mcp/streamable-http-transport.md"],
+    "expected_keywords": ["mcp", "streamable-http", "fastmcp"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-10",
+    "question": "corrective RAG state graph topology retrieve grade reformulate abstain",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://langgraph/corrective-rag-graph.md"],
+    "expected_keywords": ["langgraph", "retrieve", "abstain"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-11",
+    "question": "Prometheus histogram retrieval latency SLO p95 200ms",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://observability/retrieval-slo-histograms.md"],
+    "expected_keywords": ["prometheus", "histogram", "slo"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-12",
+    "question": "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT false PII suppression",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://opentelemetry/pii-capture-suppression.md"],
+    "expected_keywords": ["pii", "genai", "false"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-13",
+    "question": "Kubernetes healthz liveness readyz readiness probes restart loop",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://kubernetes/liveness-vs-readiness.md"],
+    "expected_keywords": ["healthz", "readyz", "probe"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-14",
+    "question": "Helm upgrade atomic rollback timeout release safety",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://helm/atomic-upgrade-rollback.md"],
+    "expected_keywords": ["atomic", "rollback", "timeout"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-15",
+    "question": "Terraform remote state backend encryption locking s3",
+    "category": "single_hop",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://terraform/remote-state-locking.md"],
+    "expected_keywords": ["terraform", "backend", "state-lock"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mf-01",
+    "question": "four-layer evaluation gate faithfulness context_precision context_recall",
+    "category": "metadata_filtered",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://evaluation_security/four-layer-eval-gate.md"],
+    "expected_keywords": ["eval-gate", "recall", "grounding"],
+    "metadata_filter": {"category": "evaluation_security"}
+  },
+  {
+    "id": "mf-02",
+    "question": "mitigating recall loss filtered HNSW scans candidate_k",
+    "category": "metadata_filtered",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://pgvector/filtered-hnsw-recall.md"],
+    "expected_keywords": ["filtered", "hnsw", "recall"],
+    "metadata_filter": {"category": "pgvector"}
+  },
+  {
+    "id": "mf-03",
+    "question": "JSONB containment operator metadata pre-filtering GIN index",
+    "category": "metadata_filtered",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://postgresql/jsonb-containment.md"],
+    "expected_keywords": ["jsonb", "containment", "metadata"],
+    "metadata_filter": {"category": "postgresql"}
+  },
+  {
+    "id": "mf-04",
+    "question": "earned cross-encoder reranking gate ENABLE_RERANKER ablation",
+    "category": "metadata_filtered",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://retrieval/earned-reranking-gate.md"],
+    "expected_keywords": ["reranker", "cross-encoder", "precision"],
+    "metadata_filter": {"category": "retrieval"}
+  },
+  {
+    "id": "mf-05",
+    "question": "FASTMCP_TELEMETRY_MODE native OpenTelemetry instrumentation",
+    "category": "metadata_filtered",
+    "pr_gate": true,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://mcp/fastmcp-telemetry-mode.md"],
+    "expected_keywords": ["fastmcp", "telemetry", "native"],
+    "metadata_filter": {"category": "mcp"}
+  },
+  {
+    "id": "un-01",
+    "question": "Apache Kafka consumer group rebalancing partition assignor protocol",
+    "category": "unanswerable",
+    "pr_gate": true,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-02",
+    "question": "Redis Sentinel quorum failover replica promotion timing",
+    "category": "unanswerable",
+    "pr_gate": true,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-03",
+    "question": "MongoDB WiredTiger oplog replica set primary election",
+    "category": "unanswerable",
+    "pr_gate": true,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-04",
+    "question": "Elasticsearch shard allocation awareness hot warm node tiers",
+    "category": "unanswerable",
+    "pr_gate": true,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-05",
+    "question": "Apollo GraphQL federation subgraph supergraph router directives",
+    "category": "unanswerable",
+    "pr_gate": true,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-16",
+    "question": "autovacuum tuning churn-heavy tables scale_factor bloat",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://postgresql/autovacuum-tuning.md"],
+    "expected_keywords": ["autovacuum", "scale_factor", "bloat"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-17",
+    "question": "zero-downtime concurrent index builds Alembic autocommit",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://postgresql/concurrent-indexes.md"],
+    "expected_keywords": ["concurrently", "alembic", "indexes"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-18",
+    "question": "sizing maintenance_work_mem HNSW vector graph index builds",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://pgvector/maintenance-work-mem.md"],
+    "expected_keywords": ["maintenance_work_mem", "hnsw", "memory"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-19",
+    "question": "idempotent ingestion SHA-256 content_hash deduplication skip",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://retrieval/content-hash-dedup.md"],
+    "expected_keywords": ["sha256", "idempotent", "content_hash"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-20",
+    "question": "circuit breaker degraded fallback half-open tenacity",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://rag_architecture/circuit-breaker-degradation.md"],
+    "expected_keywords": ["circuit", "breaker", "fallback"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-21",
+    "question": "prompt injection isolation untrusted retrieved_context escaping",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://rag_architecture/prompt-injection-isolation.md"],
+    "expected_keywords": ["prompt", "injection", "untrusted"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-22",
+    "question": "bounded retry edges max_attempts cycle guard abstention",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://langgraph/bounded-retry-edges.md"],
+    "expected_keywords": ["max-attempts", "cycle-guard", "abstention"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-23",
+    "question": "controlling Prometheus label cardinality bounded values tsdb",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://observability/label-cardinality-discipline.md"],
+    "expected_keywords": ["cardinality", "prometheus", "labels"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-24",
+    "question": "graceful SIGTERM handling terminationGracePeriodSeconds drain",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://kubernetes/graceful-sigterm-drain.md"],
+    "expected_keywords": ["sigterm", "drain", "pool"],
+    "metadata_filter": null
+  },
+  {
+    "id": "sh-25",
+    "question": "preventing SQL injection parameterized AsyncPG static SQL",
+    "category": "single_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://evaluation_security/sql-parameterization-audit.md"],
+    "expected_keywords": ["sqli", "parameterized", "asyncpg"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-01",
+    "question": "HNSW ef_construction ef_search recall latency tuning",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://pgvector/hnsw-graph-params.md",
+      "seed://pgvector/ef-search-latency.md"
+    ],
+    "expected_keywords": ["hnsw", "recall", "latency"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-02",
+    "question": "hybrid alpha weighting reciprocal rank fusion semantic lexical",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://retrieval/reciprocal-rank-fusion.md",
+      "seed://retrieval/alpha-weighting-tuning.md"
+    ],
+    "expected_keywords": ["fusion", "alpha", "lexical"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-03",
+    "question": "OpenTelemetry collector Prometheus scrape port 8889 OTLP",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://opentelemetry/otlp-collector-pipeline.md",
+      "seed://observability/prometheus-scrape-config.md"
+    ],
+    "expected_keywords": ["otlp", "collector", "prometheus"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-04",
+    "question": "Alembic migration Job Helm pre-upgrade hook rollout",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://kubernetes/alembic-migration-job.md",
+      "seed://helm/helm-migration-hooks.md"
+    ],
+    "expected_keywords": ["alembic", "migration", "job"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mf-06",
+    "question": "stored generated tsvector columns setweight english coalesce",
+    "category": "metadata_filtered",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://postgresql/generated-tsvector.md"],
+    "expected_keywords": ["setweight", "to_tsvector", "coalesce"],
+    "metadata_filter": {"category": "postgresql"}
+  },
+  {
+    "id": "mf-07",
+    "question": "binary scalar quantization trade-offs halfvec oversampling",
+    "category": "metadata_filtered",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://pgvector/quantization-tradeoffs.md"],
+    "expected_keywords": ["quantization", "halfvec", "binary"],
+    "metadata_filter": {"category": "pgvector"}
+  },
+  {
+    "id": "mf-08",
+    "question": "offline deterministic embeddings blake2b CI feature hashing",
+    "category": "metadata_filtered",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://rag_architecture/deterministic-ci-mode.md"],
+    "expected_keywords": ["deterministic", "blake2b", "ci"],
+    "metadata_filter": {"category": "rag_architecture"}
+  },
+  {
+    "id": "mf-09",
+    "question": "hex trace_id Jaeger correlation span_context API responses",
+    "category": "metadata_filtered",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://opentelemetry/trace-id-correlation.md"],
+    "expected_keywords": ["trace_id", "jaeger", "correlation"],
+    "metadata_filter": {"category": "opentelemetry"}
+  },
+  {
+    "id": "mf-10",
+    "question": "validating Helm values.schema.json JSON schema lint",
+    "category": "metadata_filtered",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://helm/chart-values-schema.md"],
+    "expected_keywords": ["values.schema.json", "invalid", "helm"],
+    "metadata_filter": {"category": "helm"}
+  },
+  {
+    "id": "mf-11",
+    "question": "Terraform lifecycle prevent_destroy stateful PostgreSQL volumes",
+    "category": "metadata_filtered",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": ["seed://terraform/lifecycle-prevent-destroy.md"],
+    "expected_keywords": ["prevent_destroy", "lifecycle", "stateful"],
+    "metadata_filter": {"category": "terraform"}
+  },
+  {
+    "id": "mh-05",
+    "question": "citation verification allowlist hallucination grounded chunk_id",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://rag_architecture/citation-invariants.md",
+      "seed://langgraph/citation-verification-node.md"
+    ],
+    "expected_keywords": ["citation", "verification", "retrieved"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-06",
+    "question": "Kubernetes non-root securityContext NetworkPolicy port 5432",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://kubernetes/non-root-security-context.md",
+      "seed://kubernetes/network-policies.md"
+    ],
+    "expected_keywords": ["non-root", "containers", "kubernetes"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-07",
+    "question": "Terraform lockfile provider pinning saved tfplan apply",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://terraform/provider-version-pinning.md",
+      "seed://terraform/terraform-plan-artifacts.md"
+    ],
+    "expected_keywords": ["lockfile", "provider", "terraform"],
+    "metadata_filter": null
+  },
+  {
+    "id": "mh-08",
+    "question": "indirect prompt injection redteam telemetry PII span attributes",
+    "category": "multi_hop",
+    "pr_gate": false,
+    "expected_grounded": true,
+    "expected_source_uris": [
+      "seed://evaluation_security/prompt-injection-redteam.md",
+      "seed://evaluation_security/telemetry-pii-audit.md"
+    ],
+    "expected_keywords": ["prompt", "injection", "chunks"],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-06",
+    "question": "DynamoDB DAX write-through TTL caching microsecond reads",
+    "category": "unanswerable",
+    "pr_gate": false,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-07",
+    "question": "RabbitMQ quorum queue Raft consensus leader election",
+    "category": "unanswerable",
+    "pr_gate": false,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-08",
+    "question": "Snowflake Snowpipe auto-ingest SQS notification pipe",
+    "category": "unanswerable",
+    "pr_gate": false,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-09",
+    "question": "ClickHouse ReplacingMergeTree mutation deduplication parts",
+    "category": "unanswerable",
+    "pr_gate": false,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  },
+  {
+    "id": "un-10",
+    "question": "iOS CoreData lightweight migration persistent store coordinator",
+    "category": "unanswerable",
+    "pr_gate": false,
+    "expected_grounded": false,
+    "expected_source_uris": [],
+    "expected_keywords": [],
+    "metadata_filter": null
+  }
+]
