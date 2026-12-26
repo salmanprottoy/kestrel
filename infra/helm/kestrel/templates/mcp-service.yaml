@@ -1,0 +1,16 @@
+{{- $mcpName := include "kestrel.componentFullname" (dict "ctx" . "component" "mcp") -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $mcpName }}
+  labels:
+    {{- include "kestrel.componentLabels" (dict "ctx" . "component" "mcp") | nindent 4 }}
+spec:
+  type: {{ .Values.mcp.service.type }}
+  ports:
+    - name: mcp
+      port: {{ .Values.mcp.port }}
+      targetPort: mcp
+      protocol: TCP
+  selector:
+    {{- include "kestrel.selectorLabels" (dict "ctx" . "component" "mcp") | nindent 4 }}

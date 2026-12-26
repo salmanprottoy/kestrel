@@ -1,0 +1,16 @@
+apiVersion: v2
+name: kestrel
+description: Eval-first agentic RAG and MCP platform on PostgreSQL + pgvector
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - rag
+  - mcp
+  - pgvector
+  - postgresql
+  - opentelemetry
+  - langgraph
+home: https://github.com/salmanprottoy/kestrel
+sources:
+  - https://github.com/salmanprottoy/kestrel

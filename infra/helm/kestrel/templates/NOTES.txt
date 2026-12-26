@@ -1,0 +1,29 @@
+Kestrel v{{ .Chart.AppVersion }} has been deployed to namespace "{{ .Release.Namespace }}".
+
+Services:
+  - API:  {{ include "kestrel.componentFullname" (dict "ctx" . "component" "api") }}:{{ .Values.api.port }}
+  - MCP:  {{ include "kestrel.componentFullname" (dict "ctx" . "component" "mcp") }}:{{ .Values.mcp.port }}
+  - UI:   {{ include "kestrel.componentFullname" (dict "ctx" . "component" "ui") }}:{{ .Values.ui.port }}
+{{- if .Values.postgres.enabled }}
+  - DB:   {{ include "kestrel.componentFullname" (dict "ctx" . "component" "postgres") }}:{{ .Values.postgres.port }} (in-cluster pgvector)
+{{- else if .Values.databaseSecret.existingSecret }}
+  - DB:   external (Secret "{{ .Values.databaseSecret.existingSecret }}", key "{{ .Values.databaseSecret.key }}")
+{{- else if .Values.externalDatabaseUrl }}
+  - DB:   external (externalDatabaseUrl configured)
+{{- else }}
+  - DB:   WARNING - neither postgres.enabled nor externalDatabaseUrl/databaseSecret.existingSecret is set.
+          Configure externalDatabaseUrl or databaseSecret.existingSecret before serving traffic.
+{{- end }}
+
+Verify health via port-forward:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "kestrel.componentFullname" (dict "ctx" . "component" "api") }} 8000:{{ .Values.api.port }}
+  curl -sf http://127.0.0.1:8000/healthz
+  curl -sf http://127.0.0.1:8000/readyz
+  curl -sf http://127.0.0.1:8000/metrics | head
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "kestrel.componentFullname" (dict "ctx" . "component" "ui") }} 3000:{{ .Values.ui.port }}
+  # Open http://127.0.0.1:3000
+
+Telemetry guardrail:
+  OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT defaults to "false".
+  ENABLE_RERANKER defaults to "false".

@@ -1,0 +1,342 @@
+{
+  "timestamp_utc": "2026-12-26T21:49:06.447112Z",
+  "cluster": "kestrel-verify",
+  "namespace": "kestrel",
+  "versions": {
+    "helm": "v4.3.3+gcd79a89",
+    "kind": "kind v0.33.0 go1.27.1 darwin/arm64",
+    "kubectl": "v1.38.0",
+    "docker": "Docker version 29.10.1, build c48360f",
+    "terraform": "v1.5.7"
+  },
+  "docker_images": {
+    "kestrel-backend:local": {
+      "user": "10001:10001",
+      "non_root": true,
+      "size_bytes": 556430380
+    },
+    "kestrel-ui:local": {
+      "user": "10001:10001",
+      "non_root": true,
+      "size_bytes": 322403622
+    }
+  },
+  "helm_lint": {
+    "default_values": "passed",
+    "kind_values": "passed",
+    "template_kind_render": "passed"
+  },
+  "helm_releases": [
+    {
+      "name": "kestrel",
+      "namespace": "kestrel",
+      "revision": "2",
+      "updated": "2026-12-26 23:48:54.194985 +0200 EET",
+      "status": "deployed",
+      "chart": "kestrel-0.1.0",
+      "app_version": "0.1.0"
+    }
+  ],
+  "rolling_upgrade": {
+    "command": "helm upgrade kestrel ./infra/helm/kestrel -f ./infra/helm/kestrel/values-kind.yaml --namespace kestrel --set api.env.LOG_LEVEL=INFO --wait --timeout 180s",
+    "succeeded": true,
+    "revision": 2,
+    "status": "deployed",
+    "zero_downtime_observed": true,
+    "note": "New kestrel-api-5d68bbb4bd-76zmf reached 1/1 Running (0 restarts) while previous kestrel-api-757c5ccbf8-hg899 transitioned to Terminating."
+  },
+  "pods_after_install": [
+    {
+      "name": "kestrel-api-757c5ccbf8-hg899",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [
+        {
+          "name": "migrate",
+          "exit_code": 0,
+          "reason": "Completed"
+        }
+      ],
+      "containers": [
+        {
+          "name": "api",
+          "image": "docker.io/library/kestrel-backend:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    },
+    {
+      "name": "kestrel-mcp-64f87d4747-c78lw",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [],
+      "containers": [
+        {
+          "name": "mcp",
+          "image": "docker.io/library/kestrel-backend:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    },
+    {
+      "name": "kestrel-postgres-76c796447d-rxlrr",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [],
+      "containers": [
+        {
+          "name": "postgres",
+          "image": "docker.io/pgvector/pgvector:pg17",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {}
+    },
+    {
+      "name": "kestrel-ui-7c4f588bc-bh9hb",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [],
+      "containers": [
+        {
+          "name": "ui",
+          "image": "docker.io/library/kestrel-ui:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    }
+  ],
+  "pods_after_upgrade": [
+    {
+      "name": "kestrel-api-5d68bbb4bd-76zmf",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [
+        {
+          "name": "migrate",
+          "exit_code": 0,
+          "reason": "Completed"
+        }
+      ],
+      "containers": [
+        {
+          "name": "api",
+          "image": "docker.io/library/kestrel-backend:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    },
+    {
+      "name": "kestrel-api-757c5ccbf8-hg899",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "terminating": true,
+      "init_containers": [
+        {
+          "name": "migrate",
+          "exit_code": 0,
+          "reason": "Completed"
+        }
+      ],
+      "containers": [
+        {
+          "name": "api",
+          "image": "docker.io/library/kestrel-backend:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    },
+    {
+      "name": "kestrel-mcp-64f87d4747-c78lw",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [],
+      "containers": [
+        {
+          "name": "mcp",
+          "image": "docker.io/library/kestrel-backend:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    },
+    {
+      "name": "kestrel-postgres-76c796447d-rxlrr",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [],
+      "containers": [
+        {
+          "name": "postgres",
+          "image": "docker.io/pgvector/pgvector:pg17",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {}
+    },
+    {
+      "name": "kestrel-ui-7c4f588bc-bh9hb",
+      "phase": "Running",
+      "ready": true,
+      "restart_count": 0,
+      "init_containers": [],
+      "containers": [
+        {
+          "name": "ui",
+          "image": "docker.io/library/kestrel-ui:local",
+          "ready": true
+        }
+      ],
+      "pod_security_context": {
+        "fsGroup": 10001,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    }
+  ],
+  "services": [
+    {
+      "name": "kestrel-api",
+      "type": "ClusterIP",
+      "ports": [
+        {
+          "name": "http",
+          "port": 8000,
+          "target_port": "http"
+        }
+      ]
+    },
+    {
+      "name": "kestrel-mcp",
+      "type": "ClusterIP",
+      "ports": [
+        {
+          "name": "mcp",
+          "port": 8001,
+          "target_port": "mcp"
+        }
+      ]
+    },
+    {
+      "name": "kestrel-postgres",
+      "type": "ClusterIP",
+      "ports": [
+        {
+          "name": "postgres",
+          "port": 5432,
+          "target_port": "postgres"
+        }
+      ]
+    },
+    {
+      "name": "kestrel-ui",
+      "type": "ClusterIP",
+      "ports": [
+        {
+          "name": "http",
+          "port": 3000,
+          "target_port": "http"
+        }
+      ]
+    }
+  ],
+  "hpa": [
+    {
+      "name": "kestrel-api",
+      "min_replicas": 1,
+      "max_replicas": 3,
+      "current_replicas": 1,
+      "desired_replicas": 0
+    }
+  ],
+  "pdb": [
+    {
+      "name": "kestrel-api",
+      "min_available": null,
+      "max_unavailable": 1,
+      "disruptions_allowed": 1
+    }
+  ],
+  "http_probes": {
+    "api_healthz": {
+      "status_code": 200,
+      "body": {
+        "status": "ok",
+        "version": "0.1.0"
+      }
+    },
+    "api_readyz": {
+      "status_code": 200,
+      "body": {
+        "status": "ready",
+        "pgvector_version": "1.0.0"
+      }
+    },
+    "api_metrics": {
+      "status_code": 200,
+      "bytes": 3250,
+      "line_count": 54,
+      "has_kestrel_metrics": true
+    },
+    "ui_root": {
+      "status_code": 200,
+      "bytes": 25167,
+      "contains_kestrel": true
+    }
+  },
+  "terraform_validation": {
+    "fmt_check": "passed",
+    "environments": {
+      "dev": "Success! The configuration is valid.",
+      "prod": "Success! The configuration is valid."
+    }
+  },
+  "cluster_cleanup": {
+    "helm_uninstalled": true,
+    "kind_cluster_deleted": true
+  }
+}

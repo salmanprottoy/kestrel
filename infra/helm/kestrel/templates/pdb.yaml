@@ -1,0 +1,18 @@
+{{- if .Values.api.pdb.enabled }}
+{{- $apiName := include "kestrel.componentFullname" (dict "ctx" . "component" "api") -}}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $apiName }}
+  labels:
+    {{- include "kestrel.componentLabels" (dict "ctx" . "component" "api") | nindent 4 }}
+spec:
+  {{- if and (hasKey .Values.api.pdb "minAvailable") (not (kindIs "invalid" .Values.api.pdb.minAvailable)) }}
+  minAvailable: {{ .Values.api.pdb.minAvailable }}
+  {{- else if and (hasKey .Values.api.pdb "maxUnavailable") (not (kindIs "invalid" .Values.api.pdb.maxUnavailable)) }}
+  maxUnavailable: {{ .Values.api.pdb.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kestrel.selectorLabels" (dict "ctx" . "component" "api") | nindent 6 }}
+{{- end }}

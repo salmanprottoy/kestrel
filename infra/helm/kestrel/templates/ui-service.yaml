@@ -1,0 +1,16 @@
+{{- $uiName := include "kestrel.componentFullname" (dict "ctx" . "component" "ui") -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $uiName }}
+  labels:
+    {{- include "kestrel.componentLabels" (dict "ctx" . "component" "ui") | nindent 4 }}
+spec:
+  type: {{ .Values.ui.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.ui.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "kestrel.selectorLabels" (dict "ctx" . "component" "ui") | nindent 4 }}

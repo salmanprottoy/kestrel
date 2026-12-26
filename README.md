@@ -2,7 +2,7 @@
 
 Apache-2.0 open-source, self-hostable **eval-first agentic RAG and Model Context Protocol (MCP) platform** built on PostgreSQL 17 (`pgvector`), Python 3.12, OpenTelemetry GenAI, and Next.js 15.
 
-> **Status:** Milestone M4 complete (live Next.js 15 streaming Query Playground with citation chips and expandable document chunk inspector, Eval Diff Console with interactive baseline-vs-candidate ablation diffs and honest ADR-003/pgvector/RAGAS cards, PII-safe Jaeger Trace Waterfall Inspector, read-only `/v1/evals/summary` and `/v1/traces/recent` API endpoints, and `scripts/verify_m4_console.py` live smoke verification). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for M1 metrics, [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) for M2 trace proof, [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablation.json) for M3 ablation results, and [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json) for the M3 54-case sweep.
+> **Status:** **v0.1.0 complete (Milestones M0–M5)** — non-root multi-stage Docker images, `kind`-verified Helm chart (rolling upgrade, HPA, PDB, optional `ServiceMonitor`, automatic Alembic migration `initContainer`), validated Terraform modules (`vpc`, `eks`, `rds_pgvector`, `iam_irsa`) for `dev` and `prod`, Next.js 15 console, FastMCP Streamable HTTP server, OTel GenAI tracing, and 4-layer CI gates. All five measured verification artifacts are archived under `artifacts/benchmarks/`.
 
 ## Architecture Summary
 
@@ -28,7 +28,9 @@ kestrel/
 │   ├── src/kestrel/          # domain/, application/, adapters/, entrypoints/
 │   └── tests/                # unit/ and integration/ test suites
 ├── frontend/                 # Next.js 15 (App Router) + TypeScript + Tailwind console
-├── infra/                    # Local Docker Compose + OTel/Jaeger/Prometheus/Grafana configs
+├── infra/                    # Docker Compose, Helm chart (kestrel), Terraform modules/envs, OTel configs
+├── scripts/                  # Seed, pgvector benchmark, ablation, trace & console verification scripts
+├── artifacts/benchmarks/     # Archived measured evidence (M1–M5)
 ├── AGENTS.md                 # Instructions for coding agents
 ├── CONTEXT.md                # Pure domain glossary
 ├── CONTRIBUTING.md           # Setup, quality checks, PR eval gate, ADR template
@@ -86,11 +88,54 @@ make ablation           # run 5-profile ADR-003 ablation -> artifacts/benchmarks
 make eval-gate          # run 25-case Layer 2 PR gate + degradation regression test
 make ragas-sweep        # run 54-case Layer 3 sweep -> artifacts/benchmarks/ragas_sweep.json
 make redteam            # run offline/live prompt-injection, ACL, and PII red-team tests
+make docker-build       # build non-root kestrel-backend:local and kestrel-ui:local images
+make helm-lint          # helm lint (default + kind values) and render check
+make terraform-validate # terraform fmt -check and validate dev & prod environments
+make kind-verify        # ephemeral kind cluster deploy, rolling upgrade, HTTP probes & cleanup
 make backend-lint       # ruff check . && mypy src
 make backend-test       # pytest -v (unit + pgvector integration tests)
 make frontend-check     # eslint, tsc --noEmit, next build
 make migrate            # alembic upgrade head
 make down               # stop Docker Compose stack
+```
+
+### Kubernetes (`kind` + Helm) Quickstart
+
+```bash
+make docker-build
+kind create cluster --name kestrel-verify
+kind load docker-image kestrel-backend:local kestrel-ui:local --name kestrel-verify
+# On Docker Desktop multi-platform stores, pre-load linux/arm64 or linux/amd64 pgvector image if needed, or let kind pull it:
+helm install kestrel ./infra/helm/kestrel \
+  -f ./infra/helm/kestrel/values-kind.yaml \
+  --namespace kestrel --create-namespace --wait --timeout 240s
+
+kubectl -n kestrel port-forward svc/kestrel-api 8000:8000 &
+curl -sf http://127.0.0.1:8000/healthz
+curl -sf http://127.0.0.1:8000/readyz
+kind delete cluster --name kestrel-verify
+```
+
+### Terraform (AWS Reference Modules)
+
+Validate formatting and configuration across `dev` and `prod` (no static AWS credentials required; modules enforce KMS encryption, private DB subnets, IMDSv2, SSL-only RDS PG17 with `manage_master_user_password = true`, and IRSA least-privilege roles):
+
+```bash
+make terraform-validate
+```
+
+### MCP Client Configuration
+
+Kestrel exposes a FastMCP Streamable HTTP endpoint at `http://localhost:8001/mcp` (`kestrel_status`, `search_knowledge_base`, `inspect_document_chunks`, `ask_grounded_agent`). Point any MCP-compatible client at the URL:
+
+```json
+{
+  "mcpServers": {
+    "kestrel": {
+      "url": "http://localhost:8001/mcp"
+    }
+  }
+}
 ```
 
 ## Local Service & Observability URLs
@@ -147,6 +192,27 @@ The Next.js 15 App Router console connects directly to the FastAPI backend with 
 - **Trace Waterfall Inspector (`/traces`):** Reads `GET /v1/traces/recent` (PII-safe Jaeger proxy allowlisting only OTel/GenAI/MCP/FastMCP and numeric/boolean/reason `kestrel.*` keys; strips arbitrary user tags and logs), with service filters (`All`, `kestrel-api`, `kestrel-mcp`), proportional span waterfalls, and offline fallback when Jaeger is unreachable.
 - **Smoke Verification (`scripts/verify_m4_console.py`):** Run `make verify-m4-console` (after `npm run build` in `frontend/`) to verify `/v1/evals/summary`, live grounded/unanswerable SSE streaming, `/v1/documents/{id}/chunks`, PII-safe `/v1/traces/recent` canary suppression, and HTTP 200 SSR HTML + WCAG semantic landmarks across `/`, `/evals`, and `/traces`. (Uses HTTP/SSE + stdlib DOM landmark verification; Playwright browser binaries are not installed in this environment.)
 
+## Kubernetes & Infrastructure Verification (M5)
+
+Archived in [`artifacts/benchmarks/m5_kind_verification.json`](./artifacts/benchmarks/m5_kind_verification.json) (`helm v4.3.3`, `kind v0.33.0`, `kubectl v1.38.0`, `terraform v1.5.7`, `Docker 29.10.1`):
+
+- **Non-root container images:** `kestrel-backend:local` (`Config.User=10001:10001`, `556430380` bytes) and `kestrel-ui:local` (`Config.User=10001:10001`, `322403622` bytes).
+- **Helm lint & live `kind` deploy (`kestrel-verify`, namespace `kestrel`):** `helm lint` passed on both default and `values-kind.yaml`; all 4 pods (`kestrel-api`, `kestrel-mcp`, `kestrel-postgres`, `kestrel-ui`) reached `1/1 Running` with `0` restarts, and the `migrate` init container completed with exit code `0`.
+- **Zero-downtime rolling upgrade:** `helm upgrade kestrel ./infra/helm/kestrel -f ./infra/helm/kestrel/values-kind.yaml --namespace kestrel --set api.env.LOG_LEVEL=INFO --wait --timeout 180s` upgraded release to revision `2` (`deployed`), bringing new `kestrel-api` pod `1/1 Running` while the previous pod transitioned to `Terminating`.
+- **Port-forward probes:** `GET /healthz` → `200` (`{"status":"ok","version":"0.1.0"}`), `GET /readyz` → `200` (`{"status":"ready","pgvector_version":"1.0.0"}`), `GET /metrics` → `200` (`3250` bytes, `54` lines, `has_kestrel_metrics=true`), UI `GET /` → `200` (`25167` bytes).
+- **Terraform validation:** `terraform fmt -check -recursive infra/terraform` passed; `terraform init -backend=false && terraform validate` returned `Success! The configuration is valid.` in both `infra/terraform/environments/dev` and `infra/terraform/environments/prod`.
+- **Cleanup:** Helm release uninstalled and ephemeral `kestrel-verify` `kind` cluster deleted.
+
+## Archived Benchmark & Verification Summary (v0.1.0)
+
+| Milestone | Artifact | Key Measured Result |
+| --- | --- | --- |
+| M1 | [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) | Hybrid RRF p50 `2.407 ms`, p95 `3.122 ms` (`< 200 ms` SLO); `halfvec(1536)` HNSW index saved `49.92%` (`4808.0 KiB` → `2408.0 KiB`) |
+| M2 | [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) | Unified FastMCP (`debb6fd32d30e75bb1b3f76446ec24b8`) & FastAPI (`b83a34958509117d4b8debbf6ce0df8b`) traces; `pii_leak_count=0` across `22` traces |
+| M3 | [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablation.json) | `hybrid_rrf_default` passed (`faithfulness=0.8833`, `context_precision=0.9952`, `abstention=1.0000`, p95 `2.831 ms`); `ENABLE_RERANKER` stays `false` (`-0.31%` vs `> +10%` required) |
+| M3 | [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json) | 54-case Layer 3 sweep passed (`faithfulness=0.8833`, `context_precision=0.9952`, `context_recall=0.9886`, `abstention_accuracy=1.0000`, p95 `3.219 ms`) |
+| M5 | [`artifacts/benchmarks/m5_kind_verification.json`](./artifacts/benchmarks/m5_kind_verification.json) | Non-root images (`10001:10001`), Helm `kind` deploy + revision `2` rolling upgrade, HTTP `200` on `/healthz`, `/readyz` (`pgvector_version=1.0.0`), `/metrics`, UI `/`, Terraform `dev`/`prod` valid |
+
 ## Milestone Status
 
 | Milestone | Scope | Status |
@@ -156,7 +222,7 @@ The Next.js 15 App Router console connects directly to the FastAPI backend with 
 | M2 | LangGraph corrective RAG loop, FastMCP tools, end-to-end OTel GenAI spans | Complete |
 | M3 | Golden dataset, ablations (`rrf` vs `rrf_rerank`), 4-layer GitHub Actions CI gate | Complete |
 | M4 | Live Playground, citation chips, Eval Diff viewer, Trace Inspector, smoke check | Complete |
-| M5 | Helm chart (`kind` parity) and Terraform module validation | Planned |
+| M5 | Non-root Dockerfiles, Helm chart (`kind` parity), Terraform modules (`dev`/`prod`), v0.1.0 release evidence | Complete |
 
 ## License
 
