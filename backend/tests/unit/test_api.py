@@ -46,3 +46,23 @@ async def test_readyz_returns_503_when_db_unreachable() -> None:
         ready = await client.get("/readyz")
         assert ready.status_code == 503
         assert ready.json()["status"] == "not_ready"
+
+
+async def test_metrics_uses_route_template_for_path_params() -> None:
+    settings = Settings(
+        database_url="postgresql+asyncpg://invalid:invalid@127.0.0.1:1/nonexistent",
+        otel_exporter_otlp_endpoint="",
+        otel_capture_message_content=False,
+    )
+    app = create_app(settings)
+    raw_id = "11111111-1111-1111-1111-111111111111"
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await client.get(f"/v1/documents/{raw_id}/chunks")
+        assert response.status_code == 503
+
+        metrics = await client.get("/metrics")
+        assert metrics.status_code == 200
+        assert 'path="/v1/documents/{document_id}/chunks"' in metrics.text
+        assert raw_id not in metrics.text

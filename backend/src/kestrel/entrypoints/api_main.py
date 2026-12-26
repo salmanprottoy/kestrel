@@ -140,6 +140,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if active_pool is not None:
                 await active_pool.close()
             app.state.db_pool = None
+            if callable(getattr(app.state.llm, "aclose", None)):
+                await app.state.llm.aclose()
 
     app = FastAPI(
         title="Kestrel API",
@@ -169,9 +171,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         response = await call_next(request)
+        route = request.scope.get("route")
+        route_path = getattr(route, "path", None)
+        path = (
+            route_path
+            if route is not None and isinstance(route_path, str)
+            else request.url.path
+        )
         metrics.http_requests_total.labels(
             method=request.method,
-            path=request.url.path,
+            path=path,
             status=str(response.status_code),
         ).inc()
         return response

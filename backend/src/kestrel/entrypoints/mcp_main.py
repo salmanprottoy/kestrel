@@ -101,6 +101,9 @@ def create_mcp_server(
                 state["pool"] = None
             if active_pool is not None and pool_provider is None:
                 await active_pool.close()
+            aclose = getattr(llm, "aclose", None)
+            if callable(aclose):
+                await aclose()
 
     server = FastMCP("kestrel", version=__version__, lifespan=_server_lifespan)
 
