@@ -9,7 +9,7 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating. For 
 - **Docker & Docker Compose v2** (for PostgreSQL 17 + `pgvector`, Jaeger, OTel Collector, Prometheus, Grafana, and integration/eval suites)
 - **Python 3.12** managed via [`uv`](https://docs.astral.sh/uv/)
 - **Node.js 20+** and `npm`
-- Optional: **Helm 3.18+**, **Terraform >= 1.5**, and **[`kind`](https://kind.sigs.k8s.io/)** (for Kubernetes parity checks)
+- Optional: **Helm 3.18+**, **Terraform >= 1.5**, **`kubectl`**, and **[`kind`](https://kind.sigs.k8s.io/)** (for Kubernetes parity checks)
 
 ## Getting Started
 
@@ -73,7 +73,7 @@ Changes are gated across four CI layers (see [`docs/adr/0004-four-layer-ci-regre
 
 | Layer / Target | Command | What It Verifies |
 | --- | --- | --- |
-| Backend lint & types | `make backend-lint` | `ruff check .` and `mypy --strict src` |
+| Backend lint & types | `make backend-lint` | `ruff check .` and `mypy --strict src` (Layer 1 CI also runs `cd backend && uv run ruff check ../scripts`) |
 | Backend tests | `make backend-test` | Unit, hexagonal import boundary, `pgvector` integration, eval gate, and red-team suites |
 | Frontend checks | `make frontend-check` | ESLint, `tsc --noEmit`, and `next build` |
 | Layer 2 PR eval gate | `make eval-gate` | 25-case curated eval subset + intentional degradation regression test |
@@ -81,8 +81,8 @@ Changes are gated across four CI layers (see [`docs/adr/0004-four-layer-ci-regre
 | Layer 3 red-team | `make redteam` | Prompt-injection escaping, citation binding, ACL filtering, PII suppression |
 | Retrieval ablation | `make ablation` | 5-profile ADR-0003 ablation -> `artifacts/benchmarks/ablation.json` |
 | pgvector query plans | `make benchmark-pgvector` | `EXPLAIN (ANALYZE, BUFFERS)`, warm p95 latency, `vector` vs `halfvec` storage |
-| Trace & PII proof | `make verify-m2-trace` | Live FastMCP + FastAPI Jaeger traces and canary PII leak audit |
-| Console smoke check | `make verify-m4-console` | Live HTTP/SSE, `/v1/evals/summary`, `/v1/traces/recent`, SSR/WCAG landmarks |
+| Trace & PII proof | `make verify-m2-trace` | Live FastMCP + FastAPI Jaeger traces & canary PII leak audit (spawns temporary servers on `:8000`/`:8001`; stop existing ones first) |
+| Console smoke check | `make verify-m4-console` | Live API/SSE, `/v1/evals/summary`, `/v1/traces/recent`, SSR/WCAG landmarks (spawns temporary servers on `:8000`/`:3000`; stop existing ones first) |
 | Container builds | `make docker-build` | Non-root (`10001:10001`) multi-stage backend and UI images |
 | Helm lint | `make helm-lint` | `helm lint` (default + `values-kind.yaml`) and template render |
 | Terraform validate | `make terraform-validate` | `terraform fmt -check` and `terraform validate` (`dev` + `prod`) |

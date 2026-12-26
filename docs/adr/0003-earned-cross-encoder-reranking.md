@@ -4,7 +4,7 @@
 
 ## Context
 
-Cross-encoders (`cross-encoder/ms-marco-MiniLM-L-6-v2`) can improve precision on ambiguous corpora, but add 50-150ms CPU latency per query and require shipping heavier ML dependencies (`sentence-transformers`).
+Cross-encoders (`cross-encoder/ms-marco-MiniLM-L-6-v2`) can improve precision on ambiguous corpora, but add CPU inference latency per query (exact latency pending live neural measurement) and require shipping heavier ML dependencies (`sentence-transformers`).
 
 ## Considered Options
 
@@ -25,5 +25,5 @@ Archived in [`artifacts/benchmarks/ablation.json`](../../artifacts/benchmarks/ab
 
 ## Consequences
 
-- **Gained:** Leaner container images, lower latency, and no wasted CPU on corpora where hybrid HNSW + BM25 RRF already clears precision targets.
-- **Given up:** Enabling neural reranking on a harder real-world corpus requires installing optional `sentence-transformers` and re-running `scripts/run_ablation.py` against a live neural judge.
+- **Gained:** Leaner container images, lower latency, and no wasted CPU on corpora where hybrid HNSW + PostgreSQL full-text (`ts_rank_cd`) RRF already clears precision targets.
+- **Given up:** Enabling neural reranking on a harder real-world corpus requires installing optional `sentence-transformers` and extending `scripts/run_ablation.py` (which currently hardcodes deterministic embeddings and `lexical_cross_scorer`) to run a live neural ablation.

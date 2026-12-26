@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. The backend API should be running on `http://localhost:8000` (`make run-api`).
+Open `http://localhost:3000`. The backend API should be running on `http://localhost:8000` (run `make run-api` from the repository root, or `make -C .. run-api` from `frontend/`).
 
 ## Checks & Production Build
 

@@ -7,7 +7,7 @@
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![PostgreSQL 17 + pgvector](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?logo=postgresql&logoColor=white)
 
-Kestrel is an Apache-2.0 open-source, self-hostable **eval-first agentic RAG and Model Context Protocol (MCP) platform**. It unifies document metadata, `JSONB` ACL filtering, `TSVECTOR` lexical search, and `HALFVEC(1536)` dense embeddings inside a single PostgreSQL 17 database—paired with a corrective LangGraph agent, FastMCP Streamable HTTP tooling, OpenTelemetry GenAI tracing, 4-layer CI evaluation gates, and a Next.js 15 console. Everything runs locally for €0.
+Kestrel is an Apache-2.0 open-source, self-hostable **eval-first agentic RAG and Model Context Protocol (MCP) platform**. It unifies document metadata, optional `JSONB` metadata filtering, `TSVECTOR` lexical search, and `HALFVEC(1536)` dense embeddings inside a single PostgreSQL 17 database—paired with a corrective LangGraph agent, FastMCP Streamable HTTP tooling, OpenTelemetry GenAI tracing, 4-layer CI evaluation gates, and a Next.js 15 console. Everything runs locally for €0.
 
 ## Key Features
 
@@ -43,6 +43,8 @@ docker compose -f infra/docker-compose.yml ps
 ### 2. Migrate PostgreSQL, seed 120 technical docs, and start the backend
 
 ```bash
+# Export root .env variables so backend commands pick up configured OTLP/LLM settings
+set -a && source .env && set +a
 cd backend
 uv sync --python 3.12
 uv run alembic upgrade head
@@ -154,7 +156,7 @@ make terraform-validate
 | Tool | Signature | Purpose |
 | --- | --- | --- |
 | `kestrel_status` | `() -> dict` | Service name, version, status, and milestone |
-| `search_knowledge_base` | `(query, top_k=5, doc_type=None) -> dict` | Hybrid semantic + BM25 RRF search with metadata filtering |
+| `search_knowledge_base` | `(query, top_k=5, doc_type=None) -> dict` | Hybrid semantic + PostgreSQL full-text (`ts_rank_cd`) RRF search with optional metadata filter |
 | `inspect_document_chunks` | `(document_id) -> dict` | Return ordered chunks for a document UUID |
 | `ask_grounded_agent` | `(question, metadata_filter=None) -> dict` | Corrective LangGraph RAG returning answer, citations, abstention, and `trace_id` |
 
@@ -251,9 +253,9 @@ Every published metric is measured and archived under [`artifacts/benchmarks/`](
 
 ## Known Limits (v0.1.0)
 
-- **Deterministic €0 defaults:** Out of the box, embeddings and evaluation scoring use deterministic offline implementations (`LLM_PROVIDER=deterministic`, `judge_mode="deterministic"`) so contributors and forks can run the entire stack and CI without API keys. Point `LLM_PROVIDER=ollama` or `openai_compatible` and `EVAL_MODE=deepeval`/`ragas` to run against live models.
+- **Deterministic €0 defaults:** Out of the box, embeddings and evaluation scoring use deterministic offline implementations (`LLM_PROVIDER=deterministic`, `judge_mode="deterministic"`) so contributors and forks can run the entire stack and CI without API keys. Configure `LLM_PROVIDER=ollama` or `openai_compatible` for live generation/embeddings; `backend/tests/evals/test_deepeval_gate.py` and `run_ragas_sweep.py` default to deterministic scoring and include optional `EVAL_MODE=deepeval`/`ragas` paths when live judge packages and API keys are provided.
 - **Offline reranker ablation:** The archived `hybrid_rrf_rerank` run used a deterministic lexical overlap scorer (`lexical_cross_scorer`), not neural cross-encoder weights (`sentence-transformers` is optional when `ENABLE_RERANKER=true`).
-- **No built-in API auth or rate limiting yet:** Deploy behind an authenticating gateway/ingress before exposing Kestrel publicly.
+- **No built-in API auth, document authorization, or rate limiting:** `metadata_filter` is optional and caller-supplied, and `/v1/documents/{document_id}/chunks` reads by UUID without a principal check. Before exposing Kestrel to multiple permission scopes, enforce identity-bound document authorization on every exposed read path (REST and MCP)—an authentication-only gateway is insufficient unless all admitted callers may read the entire corpus.
 - **Local Grafana access:** Local Docker Compose enables anonymous Viewer access with `admin`/`admin` for frictionless local debugging; tighten auth before shared deployments.
 - **Console smoke verification:** `scripts/verify_m4_console.py` validates live HTTP/SSE, `/v1/evals/summary`, PII-safe `/v1/traces/recent`, and SSR HTML/WCAG landmarks; Chromium Playwright browser tests are not bundled yet.
 - **Terraform not live-applied on AWS:** `infra/terraform/` passes `terraform fmt -check` and `terraform validate` (locally and in CI), and `infra/helm/kestrel` is verified on local `kind`, but live EKS/RDS provisioning has not been executed against an AWS account.

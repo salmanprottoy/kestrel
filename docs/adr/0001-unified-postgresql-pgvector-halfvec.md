@@ -15,7 +15,7 @@ Running PostgreSQL for document metadata and ACLs alongside a dedicated vector d
 
 Standardize on unified PostgreSQL 17 (`halfvec(1536)` + GIN + RRF CTE) as the single transactional retrieval engine (`backend/alembic/versions/0001_initial_schema.py`, `backend/src/kestrel/adapters/postgres_hybrid.py`).
 
-To avoid planner confusion with optional predicates, unfiltered and `JSONB` `@>` metadata-filtered queries execute as separate static SQL CTE constants with `SET LOCAL hnsw.ef_search = 100`.
+To avoid planner confusion with optional predicates, unfiltered and `JSONB` `@>` metadata-filtered queries execute as separate static SQL CTE constants with `SET LOCAL hnsw.ef_search` (defaulting to `100`; `/v1/search` accepts values from `1` to `1000`).
 
 ## Measured Evidence
 
@@ -31,4 +31,4 @@ Archived in [`artifacts/benchmarks/pgvector_plan.json`](../../artifacts/benchmar
 ## Consequences
 
 - **Gained:** ACID consistency across document updates and cascading deletes, ~50% vector index and TOAST storage savings via `halfvec`, zero cross-network sync lag, and exact `JSONB` pre-filtering in one query.
-- **Given up:** Beyond roughly 10M-50M chunks per single table, memory limits require partitioning or dedicated sharded vector storage.
+- **Given up:** At larger single-table scales (partitioning threshold pending measurement beyond the archived 10,200-row scale test), memory limits will require partitioning or dedicated sharded vector storage.
