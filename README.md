@@ -2,7 +2,7 @@
 
 Apache-2.0 open-source, self-hostable **eval-first agentic RAG and Model Context Protocol (MCP) platform** built on PostgreSQL 17 (`pgvector`), Python 3.12, OpenTelemetry GenAI, and Next.js 15.
 
-> **Status:** Milestone M3 complete (54-case golden dataset, deterministic evaluation scorer, 5-profile ADR-003 ablation runner, Layer 2 PR evaluation gate with degradation regression test, Layer 3 RAGAS sweep + Promptfoo/offline prompt-injection red-team suite, and 4-layer GitHub Actions CI workflows). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for M1 metrics, [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) for M2 trace proof, [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablation.json) for M3 ablation results, and [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json) for the M3 54-case sweep.
+> **Status:** Milestone M4 complete (live Next.js 15 streaming Query Playground with citation chips and expandable document chunk inspector, Eval Diff Console with interactive baseline-vs-candidate ablation diffs and honest ADR-003/pgvector/RAGAS cards, PII-safe Jaeger Trace Waterfall Inspector, read-only `/v1/evals/summary` and `/v1/traces/recent` API endpoints, and `scripts/verify_m4_console.py` live smoke verification). See [`artifacts/benchmarks/pgvector_plan.json`](./artifacts/benchmarks/pgvector_plan.json) for M1 metrics, [`artifacts/benchmarks/m2_trace_proof.json`](./artifacts/benchmarks/m2_trace_proof.json) for M2 trace proof, [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablation.json) for M3 ablation results, and [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json) for the M3 54-case sweep.
 
 ## Architecture Summary
 
@@ -81,6 +81,7 @@ make benchmark-pgvector # verify HNSW/GIN query plans, latency, and halfvec stor
 make run-api            # start FastAPI HTTP server on :8000
 make run-mcp            # start FastMCP Streamable HTTP server on :8001/mcp
 make verify-m2-trace    # verify unified Jaeger traces and zero-PII canary audit
+make verify-m4-console  # smoke-verify live M4 API, SSE, Jaeger proxy, and Next.js SSR landmarks
 make ablation           # run 5-profile ADR-003 ablation -> artifacts/benchmarks/ablation.json
 make eval-gate          # run 25-case Layer 2 PR gate + degradation regression test
 make ragas-sweep        # run 54-case Layer 3 sweep -> artifacts/benchmarks/ragas_sweep.json
@@ -96,8 +97,8 @@ make down               # stop Docker Compose stack
 
 | Service | URL | Notes |
 | --- | --- | --- |
-| Console UI (Next.js 15) | `http://localhost:3000` | Playground, Evals, and Traces views |
-| Backend API (FastAPI) | `http://localhost:8000` | `/healthz`, `/readyz`, `/metrics`, `/v1/ingest`, `/v1/search`, `/v1/query` (JSON & SSE), `/v1/documents/{id}/chunks` |
+| Console UI (Next.js 15) | `http://localhost:3000` | Live Playground (`/`), Eval Diff Console (`/evals`), and Trace Waterfall Inspector (`/traces`) |
+| Backend API (FastAPI) | `http://localhost:8000` | `/healthz`, `/readyz`, `/metrics`, `/v1/ingest`, `/v1/search`, `/v1/query` (JSON & SSE), `/v1/documents/{id}/chunks`, `/v1/evals/summary`, `/v1/traces/recent` |
 | MCP Server (FastMCP) | `http://localhost:8001/mcp` | Streamable HTTP tools: `kestrel_status`, `search_knowledge_base`, `inspect_document_chunks`, `ask_grounded_agent` |
 | Jaeger UI | `http://localhost:16686` | Distributed traces |
 | Prometheus | `http://localhost:9090` | Scraped metrics |
@@ -137,6 +138,15 @@ Archived in [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablati
 - **54-case Layer 3 sweep** archived in [`artifacts/benchmarks/ragas_sweep.json`](./artifacts/benchmarks/ragas_sweep.json): `faithfulness=0.8833`, `context_precision=0.9952`, `context_recall=0.9886`, `abstention_accuracy=1.0000`, `retrieval_p50_ms=2.395`, `retrieval_p95_ms=3.219`, `passed=true` (`false_abstentions`: `sh-05`, `sh-13`).
 - **Security & CI gates:** `backend/tests/evals/promptfooconfig.yaml` covers indirect prompt injection, delimiter breakouts (`</retrieved_context>`, `</CHUNK >`), system-prompt extraction, ACL bypass, and hallucinated citations; `backend/tests/evals/test_prompt_injection_redteam.py` verifies escaping, citation allowlisting, `OpenAICompatibleLLMAdapter` framing, live `acl_tenant` pre-filtering, and OTel canary suppression.
 
+## Live Console (M4)
+
+The Next.js 15 App Router console connects directly to the FastAPI backend with zero fabricated fallback metrics:
+
+- **Query Playground (`/`):** Live category-filtered query composer (all 12 corpus categories), real-time SSE **Agent Step Timeline** (`step` → `answer` → `done`), Grounded/Abstained/Degraded semantic badges, Jaeger trace deep-links, clickable citation chips, and an expandable **Document Chunks Inspector** calling `GET /v1/documents/{document_id}/chunks`.
+- **Eval Diff Console (`/evals`):** Reads `GET /v1/evals/summary` (backed by real files under `artifacts/benchmarks/`), comparing measured SLOs against target floors, offering an interactive baseline-vs-candidate ablation diff selector, honest ADR-003 reranker gate status (`ENABLE_RERANKER=false`), `pgvector` `halfvec(1536)` storage/planner summary, and per-category RAGAS breakdown.
+- **Trace Waterfall Inspector (`/traces`):** Reads `GET /v1/traces/recent` (PII-safe Jaeger proxy allowlisting only OTel/GenAI/MCP/FastMCP and numeric/boolean/reason `kestrel.*` keys; strips arbitrary user tags and logs), with service filters (`All`, `kestrel-api`, `kestrel-mcp`), proportional span waterfalls, and offline fallback when Jaeger is unreachable.
+- **Smoke Verification (`scripts/verify_m4_console.py`):** Run `make verify-m4-console` (after `npm run build` in `frontend/`) to verify `/v1/evals/summary`, live grounded/unanswerable SSE streaming, `/v1/documents/{id}/chunks`, PII-safe `/v1/traces/recent` canary suppression, and HTTP 200 SSR HTML + WCAG semantic landmarks across `/`, `/evals`, and `/traces`. (Uses HTTP/SSE + stdlib DOM landmark verification; Playwright browser binaries are not installed in this environment.)
+
 ## Milestone Status
 
 | Milestone | Scope | Status |
@@ -145,7 +155,7 @@ Archived in [`artifacts/benchmarks/ablation.json`](./artifacts/benchmarks/ablati
 | M1 | Async ingestion, chunker, embeddings, hybrid RRF SQL query, verified query plans & storage metrics | Complete |
 | M2 | LangGraph corrective RAG loop, FastMCP tools, end-to-end OTel GenAI spans | Complete |
 | M3 | Golden dataset, ablations (`rrf` vs `rrf_rerank`), 4-layer GitHub Actions CI gate | Complete |
-| M4 | Live Playground, citation chips, Eval Diff viewer, Playwright smoke check | Planned |
+| M4 | Live Playground, citation chips, Eval Diff viewer, Trace Inspector, smoke check | Complete |
 | M5 | Helm chart (`kind` parity) and Terraform module validation | Planned |
 
 ## License
