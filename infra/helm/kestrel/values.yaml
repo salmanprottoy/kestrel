@@ -1,0 +1,153 @@
+nameOverride: ""
+fullnameOverride: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+
+# External PostgreSQL connection string (e.g. RDS pgvector in production).
+# Ignored when postgres.enabled is true; overridden by databaseSecret.existingSecret.
+externalDatabaseUrl: ""
+
+databaseSecret:
+  existingSecret: ""
+  key: DATABASE_URL
+
+api:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/salmanprottoy/kestrel-backend
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    OTEL_SERVICE_NAME: "kestrel-api"
+    OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: "false"
+    ENABLE_RERANKER: "false"
+    FASTMCP_TELEMETRY_MODE: "native"
+    LLM_PROVIDER: "deterministic"
+  migrations:
+    enabled: false
+    maxRetries: 60
+    retryIntervalSeconds: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+  podAnnotations: {}
+  service:
+    type: ClusterIP
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+    maxUnavailable: null
+
+mcp:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/salmanprottoy/kestrel-backend
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  port: 8001
+  command:
+    - python
+    - -m
+    - kestrel.entrypoints.mcp_main
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  env:
+    OTEL_SERVICE_NAME: "kestrel-mcp"
+    OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: "false"
+    ENABLE_RERANKER: "false"
+    FASTMCP_TELEMETRY_MODE: "native"
+    LLM_PROVIDER: "deterministic"
+  podAnnotations: {}
+  service:
+    type: ClusterIP
+
+ui:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/salmanprottoy/kestrel-ui
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  port: 3000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  env:
+    PORT: "3000"
+    HOSTNAME: "0.0.0.0"
+    NEXT_TELEMETRY_DISABLED: "1"
+  podAnnotations: {}
+  service:
+    type: ClusterIP
+
+postgres:
+  enabled: false
+  image:
+    repository: pgvector/pgvector
+    tag: pg17
+    pullPolicy: IfNotPresent
+  port: 5432
+  database: kestrel
+  user: kestrel
+  password: kestrel
+  storageSize: 2Gi
+  persistence:
+    enabled: false
+    storageClassName: ""
+  # Official pgvector/pgvector:pg17 image initializes data dir as root then drops to postgres (UID 999).
+  podSecurityContext: {}
+  securityContext: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  podAnnotations: {}
+
+serviceMonitor:
+  enabled: false
+  namespace: ""
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
