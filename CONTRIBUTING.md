@@ -1,89 +1,106 @@
 # Contributing to Kestrel
 
-Thank you for contributing to Kestrel. This guide covers local setup, code quality checks, commit rules, evaluation gates, and architectural decision records.
+Thanks for helping improve Kestrel! Contributions — bug reports, feature ideas, retrieval benchmarks, documentation updates, tests, and pull requests — are welcome.
+
+Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating. For security, prompt-injection, or PII telemetry leak issues, report privately following [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## Prerequisites
 
+- **Docker & Docker Compose v2** (for PostgreSQL 17 + `pgvector`, Jaeger, OTel Collector, Prometheus, Grafana, and integration/eval suites)
 - **Python 3.12** managed via [`uv`](https://docs.astral.sh/uv/)
 - **Node.js 20+** and `npm`
-- **Docker** and Docker Compose v2
+- Optional: **Helm 3.18+**, **Terraform >= 1.5**, and **[`kind`](https://kind.sigs.k8s.io/)** (for Kubernetes parity checks)
 
-## Clone & Hook Setup
+## Getting Started
 
-Configure the repository commit hook once after cloning:
+Fork and clone the repository, configure the commit hook once, and start the local €0 stack:
 
 ```bash
+git clone https://github.com/<your-username>/kestrel.git
+cd kestrel
 git config core.hooksPath .githooks
+cp .env.example .env
+make up
+```
+
+Then migrate, seed the 120-document technical corpus, and run the backend and console:
+
+```bash
+# Terminal 1 — backend API (:8000)
+cd backend
+uv sync --python 3.12
+uv run alembic upgrade head
+uv run python ../scripts/seed_corpus.py
+uv run uvicorn kestrel.entrypoints.api_main:app --reload --port 8000
+
+# Terminal 2 — optional FastMCP server (:8001/mcp)
+make run-mcp
+
+# Terminal 3 — Next.js 15 console (:3000)
+cd frontend
+npm install
+npm run dev
 ```
 
 `.githooks/commit-msg` enforces Conventional Commits and blocks `Co-Authored-By:` and AI attribution lines/trailers.
 
-## Local Quickstart
+## Raising Issues and Finding Work
 
-1. Copy environment defaults if needed:
-   ```bash
-   cp .env.example .env
-   ```
-2. Start PostgreSQL 17 (`pgvector`), Jaeger, OpenTelemetry Collector, Prometheus, and Grafana:
-   ```bash
-   docker compose -f infra/docker-compose.yml up -d
-   docker compose -f infra/docker-compose.yml ps
-   ```
-3. Sync backend dependencies and run Alembic migrations:
-   ```bash
-   cd backend
-   uv sync --python 3.12
-   uv run alembic upgrade head
-   uv run uvicorn kestrel.entrypoints.api_main:app --reload --port 8000
-   ```
-4. In a second terminal, start the Next.js 15 console:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
+- **Bug report:** open a [Bug report](https://github.com/salmanprottoy/kestrel/issues/new?template=bug_report.yml) with reproduction steps, expected vs. actual behavior, and sanitized logs (never paste secrets or private documents).
+- **Feature request:** open a [Feature request](https://github.com/salmanprottoy/kestrel/issues/new?template=feature_request.yml) explaining the problem first and noting any API, MCP, schema, or eval impacts.
+- **Security vulnerability:** report privately via [GitHub Security Advisories](https://github.com/salmanprottoy/kestrel/security/advisories/new) or see [SECURITY.md](SECURITY.md).
+- **Finding work:** browse [open GitHub Issues](https://github.com/salmanprottoy/kestrel/issues). Good contribution areas include:
+  - Live neural cross-encoder ablation (`sentence-transformers`) against `scripts/run_ablation.py` (ADR-0003)
+  - Built-in API authentication and per-tenant rate limiting
+  - Chromium Playwright E2E browser suite for `/` , `/evals`, and `/traces`
+  - Live AWS EKS + RDS PostgreSQL 17 deployment runbook and validation
+  - Additional golden dataset cases or PDF extraction adapters
 
-## Quality Checks
+## Pull Request Workflow
 
-Run these checks before opening a pull request (or use the root `Makefile` shortcuts):
+Keep each pull request focused on one narrow vertical slice:
 
-```bash
-# Backend
-cd backend
-uv run ruff check .
-uv run mypy src
-uv run pytest tests/unit -v
-uv run pytest -v            # requires running Postgres + migrated schema
+1. Read [`CONTEXT.md`](CONTEXT.md) and any relevant ADRs under [`docs/adr/`](docs/adr/) before changing terminology or architecture.
+2. Branch from `main` (for example, `feat/api-auth` or `fix/chunk-boundary`).
+3. Write a reproducing or failing test first, then implement the minimal change to pass.
+4. Run the relevant verification layers below before opening your PR.
+5. Update `docs/adr/`, `CONTEXT.md`, `README.md`, or `.env.example` in the same PR when behavior or contracts change.
+6. Commit using Conventional Commits (`<type>(<scope>)?: <description>` using `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, or `revert`). Do **not** add `Co-Authored-By:` or AI attribution trailers.
 
-# Frontend
-cd frontend
-npm run lint
-npx tsc --noEmit
-npm run build
-```
+## Verification & Test Layers
 
-## Commit Policy
+Changes are gated across four CI layers (see [`docs/adr/0004-four-layer-ci-regression-gates.md`](docs/adr/0004-four-layer-ci-regression-gates.md)):
 
-- **Conventional Commits:** Header format `<type>(<scope>)?: <description>` using types `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, or `revert`.
-- **Sole-author hygiene:** Do not add `Co-Authored-By:` trailers or AI attribution lines (`generated with`, `claude`, `anthropic`, `gemini`, `copilot`, `cursor`).
+| Layer / Target | Command | What It Verifies |
+| --- | --- | --- |
+| Backend lint & types | `make backend-lint` | `ruff check .` and `mypy --strict src` |
+| Backend tests | `make backend-test` | Unit, hexagonal import boundary, `pgvector` integration, eval gate, and red-team suites |
+| Frontend checks | `make frontend-check` | ESLint, `tsc --noEmit`, and `next build` |
+| Layer 2 PR eval gate | `make eval-gate` | 25-case curated eval subset + intentional degradation regression test |
+| Layer 3 full sweep | `make ragas-sweep` | 54-case sweep archived to `artifacts/benchmarks/ragas_sweep.json` |
+| Layer 3 red-team | `make redteam` | Prompt-injection escaping, citation binding, ACL filtering, PII suppression |
+| Retrieval ablation | `make ablation` | 5-profile ADR-0003 ablation -> `artifacts/benchmarks/ablation.json` |
+| pgvector query plans | `make benchmark-pgvector` | `EXPLAIN (ANALYZE, BUFFERS)`, warm p95 latency, `vector` vs `halfvec` storage |
+| Trace & PII proof | `make verify-m2-trace` | Live FastMCP + FastAPI Jaeger traces and canary PII leak audit |
+| Console smoke check | `make verify-m4-console` | Live HTTP/SSE, `/v1/evals/summary`, `/v1/traces/recent`, SSR/WCAG landmarks |
+| Container builds | `make docker-build` | Non-root (`10001:10001`) multi-stage backend and UI images |
+| Helm lint | `make helm-lint` | `helm lint` (default + `values-kind.yaml`) and template render |
+| Terraform validate | `make terraform-validate` | `terraform fmt -check` and `terraform validate` (`dev` + `prod`) |
+| Local `kind` parity | `make kind-verify` | Ephemeral `kind` cluster deploy, rolling upgrade, HTTP probes, and cleanup |
 
-## 4-Layer Evaluation Gate Overview
+## Code & Guardrail Standards
 
-Changes affecting chunking, retrieval, prompts, or agent routing are validated across four layers (see `plan.md` ADR-004):
-
-1. **Layer 1 (Deterministic, `< 15s`):** `ruff`, `mypy`, unit tests, hexagonal import boundary tests, and SQL/schema checks.
-2. **Layer 2 (PR Eval Gate):** Curated 25-case `DeepEval` suite with a pinned judge model (`Faithfulness >= 0.85`, `Context Precision >= 0.80`).
-3. **Layer 3 (Nightly / Manual):** Full `RAGAS` sweep and `Promptfoo` prompt-injection red-team suite.
-4. **Layer 4 (Infra & Security):** Terraform validation, Helm lint, `kubeconform`, and container image scanning.
-
-Keep `ENABLE_RERANKER=false` unless an ablation demonstrates `> 10%` precision gain on a baseline with `context_precision < 0.75` within the `< 200ms` p95 retrieval SLO.
+- **Hexagonal boundary:** `backend/src/kestrel/domain/` must never import from `adapters/`, `entrypoints/`, FastAPI, FastMCP, LangGraph, SQLAlchemy, or `asyncpg` (enforced by `backend/tests/unit/test_domain.py`).
+- **PII telemetry default:** Keep `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` by default; never emit raw prompts, filter values, or chunk bodies in spans or logs.
+- **Earned reranking (ADR-0003):** Keep `ENABLE_RERANKER=false` unless an archived ablation under `artifacts/benchmarks/` proves `> 10%` precision gain on a baseline with `context_precision < 0.75` within the `< 200ms` p95 retrieval SLO.
+- **No fabricated metrics:** Publish only measured numbers archived under `artifacts/benchmarks/`.
 
 ## Architecture Decision Records (ADRs)
 
-ADRs live in `docs/adr/` (`0001-slug.md`, sequential numbering) once added beyond the baseline decisions in `plan.md`. Create an ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off.
+Standalone ADRs live in [`docs/adr/`](docs/adr/) (`0001-slug.md`, sequential numbering). Create one when a decision is hard to reverse, surprising without context, and the result of a real trade-off:
 
 ```markdown
-# {Short title of the decision}
+# ADR-NNNN: {Short title of the decision}
 
 **Status:** proposed | accepted | deprecated | superseded by ADR-NNNN
 
@@ -100,6 +117,15 @@ What did we decide and why?
 ## Consequences
 Key trade-offs, operational effects, or follow-up work.
 ```
+
+## Pull Request Checklist
+
+- [ ] Hexagonal boundary preserved (`domain/` stays pure).
+- [ ] Alembic migrations (if any) are reversible (`upgrade` and `downgrade` tested).
+- [ ] No unmeasured benchmark numbers added; `ENABLE_RERANKER` stays `false` unless earned.
+- [ ] `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` remains default with zero PII leakage.
+- [ ] Relevant verification layers pass locally.
+- [ ] Sole-author Conventional Commits with no `Co-Authored-By:` or AI attribution trailers.
 
 ## Licensing
 
